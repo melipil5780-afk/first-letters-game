@@ -49,7 +49,7 @@ const app = {
     round: 0,
     path: P.fresh(),          /* where he is on it, what he likes best, and how tall his tree is: path.js */
     choose: 2,                /* places he chooses between: 2, 3 or all five */
-    rounds: 4,                /* then the letters go to sleep. 0: they never do */
+    minutes: P.USUAL,         /* of playing in a day, then the letters go to sleep. 0: they never do */
     lastDay: "",              /* so a new day counts once, not once per tap */
     firstOfSession: true,
     started: false
@@ -74,7 +74,7 @@ const LOOK = 900; let openFrom = 0, settleBy = 0;      /* until when a tap on th
 let arriving = null,          /* he has just come from a game: { walk, seen: the places that were there before } */
     every = false;            /* all five and no bedtime, whatever the settings say: for the tests */
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-"); };      /* his day, not Greenwich's: toISOString() started tomorrow at suppertime */
-const asleep = () => !every && P.over(app.state.path, app.state.rounds);
+const asleep = () => !every && P.over(app.state.path, app.state.minutes);
 function path(){
   const s = app.state, p = s.path, came = arriving, letters = s.set.length ? s.set : ["A"]; arriving = null;
   if(P.morning(p, today())) app.save();
@@ -91,7 +91,7 @@ function path(){
   /* the newest letter he has walks with him, and the others are at home in the places */
   const with_ = letters[letters.length - 1]; if(split) pal.innerHTML = friend(with_, HUES[letters.length % HUES.length]);
   const rest = letters.filter(c => c !== with_), at = p.step * 2 % Math.max(1, rest.length), others = all ? letters : rest.length ? [...rest.slice(at), ...rest.slice(0, at)] : letters;
-  pack = real(app, "home", host, land = meadow(host, others, app.last, split ? { late: P.late(p, s.rounds), tree: P.tall(p.tree), walk: !!(came && came.walk), born: tiles.filter(t => t.classList.contains("born")).map(t => t.dataset.game), ducks: !!(came && came.walk) && Math.random() < .3 } : {}));
+  pack = real(app, "home", host, land = meadow(host, others, app.last, split ? { late: P.late(p, s.minutes), tree: P.tall(p.tree), walk: !!(came && came.walk), born: tiles.filter(t => t.classList.contains("born")).map(t => t.dataset.game), ducks: !!(came && came.walk) && Math.random() < .3 } : {}));
 }
 /* The end of the path. The tree grows, one after another they shut their eyes, and she says
    "All done!": here, and nowhere else. */
@@ -157,7 +157,7 @@ try {
     s.parcelDay = p.parcelDay || "";
     s.tiredOn = p.tiredOn || ""; s.forgive = p.forgive !== false; s.rest = p.rest ? { calm: p.rest.calm | 0 } : null;
     s.path = P.load(p.path);
-    s.choose = P.CHOICES.includes(p.choose) ? p.choose : 2; s.rounds = P.ROUNDS.includes(p.rounds) ? p.rounds : 4;
+    s.choose = P.CHOICES.includes(p.choose) ? p.choose : 2; s.minutes = P.minutes(p);
     s.started = !!p.started;
     /* Everything before then was a grown-up trying it out, and she asked for it to start
        from the beginning. Once, and the old progress is put aside, not thrown away. */
@@ -224,6 +224,14 @@ document.addEventListener("visibilitychange", () => {
   if(document.hidden) g.freeze && g.freeze();
   else g.thaw && g.thaw();
 });
+/* His minutes. Only while he is in a game, with the screen on, and somebody has touched it lately. */
+const NOBODY = 45000; let ticked = performance.now(), touched = ticked, unsaved = 0;
+document.addEventListener("pointerdown", () => { touched = performance.now(); }, { capture: true, passive: true });
+setInterval(() => {
+  const t = performance.now(), ms = Math.min(2000, t - ticked); ticked = t;      /* a tablet that was asleep has not been played on */
+  if(!playing || every || document.hidden || !panel.hidden || t - touched > NOBODY) return;
+  P.spend(app.state.path, ms); if(++unsaved >= 5){ unsaved = 0; app.save(); }
+}, 1000);
 function home(){
   V.hush();
   if(playing && games[playing]) games[playing].leave();
@@ -364,14 +372,14 @@ toggle("#swWord",   () => app.state.sayWord, v => app.state.sayWord = v);
 /* Held, not tapped. It sits in the corner little hands rest on, and one tap used
    to drop him into a page of settings. A keyboard still opens it directly. */
 let holdT = 0;
-/* the path: how many places, how many rounds, and waking them up again */
+/* the path: how many places, how many minutes, and waking them up again */
 function drawPath(){
   const s = app.state, p = s.path, names = Object.fromEntries([...$("#opens").children].map(b => [b.dataset.open, b.textContent]));
-  for(const [id, v] of [["#chooseSeg", s.choose], ["#roundsSeg", s.rounds]]) for(const b of $(id).children) b.setAttribute("aria-pressed", +b.dataset.n === v ? "true" : "false");
-  $("#pathNow").textContent = [p.fav && "His favourite so far: " + names[p.fav] + ".", s.rounds > 0 && (P.over(p, s.rounds) ? "The letters are asleep until tomorrow." : `Rounds today: ${p.step} of ${s.rounds}.`), p.tree && `His tree has grown ${p.tree} time${p.tree > 1 ? "s" : ""}: once for every day he got to the end.`].filter(Boolean).join(" ");
-  $("#pathAgain").hidden = !P.over(p, s.rounds);
+  for(const [id, v] of [["#chooseSeg", s.choose], ["#minutesSeg", s.minutes]]) for(const b of $(id).children) b.setAttribute("aria-pressed", +b.dataset.n === v ? "true" : "false");
+  $("#pathNow").textContent = [p.fav && "His favourite so far: " + names[p.fav] + ".", P.over(p, s.minutes) ? "He has had his " + s.minutes + " minutes. The letters are asleep until tomorrow." : `Played today: ${Math.floor(p.used / 60)} ${s.minutes ? `of ${s.minutes} minutes` : p.used >= 60 && p.used < 120 ? "minute" : "minutes"}.`, p.tree && `His tree has grown ${p.tree} time${p.tree > 1 ? "s" : ""}: once for every day he got to the end.`].filter(Boolean).join(" ");
+  $("#pathAgain").hidden = !P.over(p, s.minutes); $("#pathAgain").textContent = `Wake them up: ${s.minutes} more minutes today`;
 }
-for(const [id, key] of [["#chooseSeg", "choose"], ["#roundsSeg", "rounds"]]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-n]"); if(!b) return; app.state[key] = +b.dataset.n; app.save(); drawPath(); if(app.current === "home") app.show("home"); });
+for(const [id, key] of [["#chooseSeg", "choose"], ["#minutesSeg", "minutes"]]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-n]"); if(!b) return; app.state[key] = +b.dataset.n; app.save(); drawPath(); if(app.current === "home") app.show("home"); });
 $("#pathAgain").addEventListener("click", () => { P.again(app.state.path); app.save(); closePanel(); if(app.current === "home") app.show("home"); });
 $("#opens").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if(!b || !app.state.started) return; closePanel(); open(b.dataset.open); });
 

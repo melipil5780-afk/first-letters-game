@@ -3,7 +3,7 @@
  *
  * He plays one round, comes back to the path, and it splits: his favourite one way, the
  * next thing the other. Nothing is locked, nothing is counted where he can see it, and
- * nothing he has is ever taken away. After a few rounds the letters go to sleep.
+ * nothing he has is ever taken away. When his minutes for the day are up, the letters go to sleep.
  *
  *   - His favourite is learned from what he plays, never typed in or guessed from his age.
  *   - "Next" means new, not harder. How hard the letters are is learn.js's business.
@@ -14,31 +14,38 @@
  *   - They change sides after every round. Boys of three tap a side as well as a thing: one
  *     who always took the same side had bubbles 120 times out of 120, and it was called his
  *     favourite. Now the side can't choose for him.
+ *   - The minutes are the ones he plays: not on the path, not with the screen off, not when
+ *     nobody has touched it for a while. They never stop a round. He gets to the end of it, and
+ *     then it is night: no countdown and no warning, which are harder on a small child than
+ *     an end that simply comes (docs/teaching-model.md, 6e).
  *   - A round he leaves half way changes nothing: the same places are there. */
 export const GAMES = ["pop", "train", "party", "wash", "peek"];
 export const FINDS = ["pop", "train", "party"];
-export const CHOICES = [2, 3, 5], ROUNDS = [3, 4, 6, 0];      /* 0: no bedtime */
+export const CHOICES = [2, 3, 5], MINUTES = [5, 10, 15, 20, 30, 0], USUAL = 10;      /* 0: no bedtime */
 const finds = g => FINDS.includes(g);
 
 const FADE = .9,         /* what he played long ago counts for less: he is three, it changes */
       CLEAR = .5,        /* and a new favourite has to be clearly ahead, or the places would keep swapping */
       SHY = 2;           /* this many times walked past, and it is something else */
 
-export const fresh = () => ({ day: "", step: 0, line: [...GAMES], score: {}, fav: "", last: "", shy: 0, side: 0, tree: 0, grew: "" });
+export const fresh = () => ({ day: "", step: 0, used: 0, line: [...GAMES], score: {}, fav: "", last: "", shy: 0, side: 0, tree: 0, grew: "" });
 
 /* what was saved, or as much of it as makes sense */
 export function load(p){
   const s = fresh(); if(!p || typeof p !== "object") return s;
   for(const k of ["day", "grew"]) if(typeof p[k] === "string") s[k] = p[k];
-  for(const k of ["step", "shy", "side", "tree"]) s[k] = Math.max(0, p[k] | 0);
+  for(const k of ["step", "used", "shy", "side", "tree"]) s[k] = Math.max(0, p[k] | 0);
   for(const k of ["fav", "last"]) if(GAMES.includes(p[k])) s[k] = p[k];
   if(Array.isArray(p.line)) s.line = [...new Set([...p.line.filter(g => GAMES.includes(g)), ...GAMES])];
   for(const g of GAMES){ const v = p.score && Number(p.score[g]); if(v > 0 && v < 1e3) s.score[g] = v; }
   return s;
 }
 
+/* a day's minutes: what was saved, or what goes with the rounds there were until 24 December 2026 */
+export const minutes = s => MINUTES.includes(s.minutes) ? s.minutes : s.rounds === 0 ? 0 : USUAL;
+
 /* A new day starts a new walk, from the same two places he was left with. */
-export function morning(p, day){ if(p.day === day) return false; p.day = day; p.step = 0; return true; }
+export function morning(p, day){ if(p.day === day) return false; p.day = day; p.step = p.used = 0; return true; }
 
 const best = (p, of) => [...of].sort((a, b) => (p.score[b] || 0) - (p.score[a] || 0))[0];      /* the first of equals */
 
@@ -69,12 +76,16 @@ export function finished(p, game, many = 2){
   p.last = game; p.step++; p.side = (p.side + 1) % 6;      /* 6 goes into twos and threes */
 }
 
+/* `ms` of playing, whole seconds of it: the rest waits for next time */
+let left = 0;
+export function spend(p, ms){ left += ms; const s = Math.floor(left / 1000); left -= s * 1000; p.used += s; }
+
 /* The end of the path. The tree there grows once a day, and only ever grows. */
-export const over = (p, rounds) => rounds > 0 && p.step >= rounds;
+export const over = (p, most) => most > 0 && p.used >= most * 60;
 export function grow(p){ if(p.grew === p.day) return false; p.grew = p.day; p.tree++; return true; }
 /* 0 in the morning, 1 when it is time to sleep: how low the sun is */
-export const late = (p, rounds) => rounds > 0 ? Math.min(1, p.step / rounds) : 0;
+export const late = (p, most) => most > 0 ? Math.min(1, p.used / 60 / most) : 0;
 /* only a grown-up can do this one */
-export function again(p){ p.step = 0; }
+export function again(p){ p.step = p.used = 0; }
 /* how big the tree is, of its full size: quick at first, so he can see it, and it never stops */
 export const tall = n => .34 + .66 * (1 - Math.exp(-n / 16));
