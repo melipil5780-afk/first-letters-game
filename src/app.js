@@ -75,6 +75,8 @@ let arriving = null,          /* he has just come from a game: { walk, seen: the
     every = false;            /* all five and no bedtime, whatever the settings say: for the tests */
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-"); };      /* his day, not Greenwich's: toISOString() started tomorrow at suppertime */
 const asleep = () => !every && P.over(app.state.path, app.state.minutes);
+/* his train, for the simple pictures: with 3D it is a real one (land.js) */
+const CART = `<svg class="cart" viewBox="0 0 220 100" aria-hidden="true"><path d="M96 78h30" stroke="#3b352e" stroke-width="6"/><rect x="6" y="52" width="92" height="28" rx="6" fill="#f6b93b"/><rect x="6" y="52" width="92" height="9" rx="4.5" fill="#ffd77f"/><rect x="118" y="76" width="92" height="8" rx="4" fill="#3b352e"/><rect x="150" y="42" width="56" height="35" rx="15" fill="#2f86c9"/><rect x="122" y="22" width="42" height="56" rx="6" fill="#2f86c9"/><rect x="130" y="31" width="25" height="20" rx="5" fill="#dff3fc"/><rect x="116" y="12" width="54" height="12" rx="6" fill="#3b352e"/><path d="M185 42V24" stroke="#3b352e" stroke-width="11"/><path d="M177 22h16" stroke="#f3cd62" stroke-width="7" stroke-linecap="round"/><path d="M174 43v33" stroke="#f3cd62" stroke-width="4"/>${[[28, 12], [76, 12], [134, 13], [166, 13], [195, 11]].map(([x, r]) => `<circle cx="${x}" cy="${97 - r}" r="${r}" fill="#3b352e"/><circle cx="${x}" cy="${97 - r}" r="${r * .55}" fill="#f3cd62"/>`).join("")}</svg>`;
 function path(){
   const s = app.state, p = s.path, came = arriving, letters = s.set.length ? s.set : ["A"]; arriving = null;
   if(P.morning(p, today())) app.save();
@@ -89,9 +91,10 @@ function path(){
   /* he may still be tapping away at the game he was in: he sees where he is before a tap chooses for him */
   openFrom = came && came.walk && split ? performance.now() + LOOK : 0; settleBy = openFrom && openFrom + 1600;
   /* the newest letter he has walks with him, and the others are at home in the places */
-  const with_ = letters[letters.length - 1]; if(split) pal.innerHTML = friend(with_, HUES[letters.length % HUES.length]);
+  const with_ = letters[letters.length - 1]; if(split){ pal.innerHTML = CART + friend(with_, HUES[letters.length % HUES.length]); pal.classList.toggle("ride", !!(came && came.walk) && !app.reduced); }
   const rest = letters.filter(c => c !== with_), at = p.step * 2 % Math.max(1, rest.length), others = all ? letters : rest.length ? [...rest.slice(at), ...rest.slice(0, at)] : letters;
   pack = real(app, "home", host, land = meadow(host, others, app.last, split ? { late: P.late(p, s.minutes), tree: P.tall(p.tree), walk: !!(came && came.walk), born: tiles.filter(t => t.classList.contains("born")).map(t => t.dataset.game), ducks: !!(came && came.walk) && Math.random() < .3 } : {}));
+  if(split && came && came.walk && !app.reduced) chugs(6, 120, 220);
 }
 /* The end of the path. The tree grows, one after another they shut their eyes, and she says
    "All done!": here, and nowhere else. */
@@ -116,7 +119,7 @@ app.roundOver = game => {
   if(app.reduced) return go();
   const here = playing; iris(innerWidth / 2, innerHeight / 2, true); setTimeout(() => { if(playing === here && app.current === game) go(); else document.querySelector(".iris")?.remove(); }, 230);
 };
-pal.addEventListener("pointerdown", e => { e.preventDefault(); const c = pal.textContent.trim(); land && land.hop && land.hop(); if(!host.classList.contains("real")) jiggle(pal.firstChild, app.reduced); S.hop(); V.label(c); });
+pal.addEventListener("pointerdown", e => { e.preventDefault(); const c = pal.textContent.trim(), r = pal.getBoundingClientRect(); land && land.hop && land.hop(); if(!host.classList.contains("real")) jiggle(pal.querySelector(".friend"), app.reduced); if(e.clientX > r.right + 4) S.toot(); else S.hop(); V.label(c); });      /* the engine toots, and he hears whose train it is */
 
 /* His letters from the very beginning. His name and the switches stay as they are. */
 function startOver(raw){
@@ -249,6 +252,7 @@ function iris(x, y, shut){
 
 /* ---------- home ---------- */
 let leaping = 0;
+function chugs(n, from, gap){ const here = land; for(let i = 0; i < n; i++) setTimeout(() => { if(app.current === "home" && land === here) S.chug(); }, from + i * gap); }
 document.addEventListener("pointerdown", () => { const t = performance.now(); if(t < openFrom) openFrom = Math.min(settleBy, Math.max(openFrom, t + 500)); }, { capture: true, passive: true });
 for(const btn of document.querySelectorAll("[data-game]")){
   btn.addEventListener("click", () => {
@@ -258,8 +262,8 @@ for(const btn of document.querySelectorAll("[data-game]")){
     const go = () => { leaping = 0; if(app.current !== "home" || here !== land) return; open(game); if(!app.reduced) iris(r.left + r.width / 2, r.top + r.height / 2); };
     const wait = land ? land.leap(game) : 0;
     if(!wait) return go();
-    V.hush(); S.hop(); Tune.want(false); setTimeout(() => S.landed(game), wait * .53);
-    leaping = setTimeout(go, wait);
+    V.hush(); Tune.want(false); if(pal.hidden) S.hop(); else { if(game !== "train") S.toot(); chugs(5, 60, 190); setTimeout(S.hop, wait.hit - 340); }
+    setTimeout(() => S.landed(game), wait.hit); leaping = setTimeout(go, wait.all);
   });
   btn.addEventListener("pointerdown", () => btn.classList.add("down"));
   for(const e of ["pointerup", "pointercancel", "pointerleave"]) btn.addEventListener(e, () => btn.classList.remove("down"));

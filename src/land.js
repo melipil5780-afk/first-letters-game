@@ -1,11 +1,11 @@
 /* The way in: not a page of buttons but a place. A path winds through a meadow and
  * splits, and beside it stand two of the games (or three, or all five: path.js says
  * which): a pond with a fish, a train going round, a bath, a house with somebody at the
- * door, a birthday table. A letter friend walks on to where it splits, the sun is lower
+ * door, a birthday table. His letter drives on in its little train to where it splits, the sun is lower
  * after every round, and at the far end is a tree that grows. Everything moves a little,
  * everybody looks at his finger, and whatever he presses squashes under it. A sheep
  * lives there. It waits by the path near the last game he played, and when he taps a
- * place it leaps in first: a splash in the pond, a ride on the train, and so on.
+ * place the train sets off for it and the sheep leaps in first: a splash in the pond, a ride on the train, and so on.
  *
  * Where each one stands is where its button is on the page (style.css), so the
  * screen can be any shape. Without 3D the same buttons are cards with pictures on.
@@ -58,10 +58,10 @@ export function kit(S){
   };
   const wheel = (on, t, x, r, z, spin) => { const c = chain(t, M.at(x, -r, z), M.rz(spin), M.rx(H2), M.at(0, 0, 0, r)); on(rail("tyre"), c, DARK, { gloss: .35 }); on(rail("disc"), c, BRASS, { gloss: .4 }); };
   /* the engine and a truck, nose along x, standing at t; `on` puts a thing down, `spin` turns the wheels */
-  function loco(on, t, spin){
+  function loco(on, t, spin, paint = RED){
     const at = (x, y, z = 0, k = 1) => chain(t, M.at(x - 57, y - 100, z, k)), lying = (x, y) => chain(at(x, y), M.rz(-H2));
-    on(rail("sole"), at(57, 84), DARK, { gloss: .3 }); on(rail("boiler"), lying(74, 57), RED, { gloss: .6 }); for(const x of [60, 84]) on(rail("band"), lying(x, 57), BRASS, { gloss: .7 });
-    on(rail("cabin"), at(31, 48), RED, { gloss: .55 }); on(rail("roof"), at(31, 11), DARK, { gloss: .35 }); for(const z of [-24.6, 24.6]) on(rail("pane"), chain(at(31, 39, z), M.at(0, 0, 0, 29, 26, 3)), rgb("#cfeaf7"), { gloss: .9, glow: .25 });
+    on(rail("sole"), at(57, 84), DARK, { gloss: .3 }); on(rail("boiler"), lying(74, 57), paint, { gloss: .6 }); for(const x of [60, 84]) on(rail("band"), lying(x, 57), BRASS, { gloss: .7 });
+    on(rail("cabin"), at(31, 48), paint, { gloss: .55 }); on(rail("roof"), at(31, 11), DARK, { gloss: .35 }); for(const z of [-24.6, 24.6]) on(rail("pane"), chain(at(31, 39, z), M.at(0, 0, 0, 29, 26, 3)), rgb("#cfeaf7"), { gloss: .9, glow: .25 });
     on(rail("chimney"), at(87, 35), DARK, { gloss: .35 }); on(rail("lip"), at(87, 10), BRASS, { gloss: .7 }); on(rail("dome"), at(66, 34), BRASS, { gloss: .8 }); on(m("ball"), at(108, 57, 0, 7), rgb("#fff3bf"), { glow: .9 }); on(rail("plough"), at(105, 83), DARK, { gloss: .3 });
     for(const z of [-21, 21]) for(const [x, r] of [[24, 15], [56, 15], [88, 11]]) wheel(on, t, x - 57, r, z, spin);
   }
@@ -106,7 +106,7 @@ export function kit(S){
     for(const e of [-1, 1]){ on(m("dot"), chain(d, M.at(.72, -.56, e * .34, .10)), DARK, O); on(m("dot"), chain(d, M.at(-.05, 1.0, e * .3, .22, .08, .16)), rgb("#f2822b"), O); }
     function G0(){ return y - 2; }
   }
-  return { m, rail, cake, wave, GROW, loco, truck, sheep, stands, blossom, duck };
+  return { m, rail, cake, wave, wheel, GROW, loco, truck, sheep, stands, blossom, duck };
 }
 
 /* what stands where, from the front of it to the middle */
@@ -115,11 +115,14 @@ const DEEP = { pop: .40, train: .46, wash: .34, peek: .34, party: .44 }, HUE = {
 /* way: what the path has to show. { late: how low the sun is, tree: how tall, walk: he has just
    come from a game, born: the places that were not there before, ducks: today's surprise } */
 export function meadow(host, letters, last = "pop", way = {}){
-  let st, G = 0, far = 0, made = "", stuff = [], unit = 100, rest = [], jump = null, road = [], home = null, end = null, t0 = 0;
-  const { m, rail, cake, wave, GROW, loco, truck, sheep, stands, blossom, duck } = kit(() => st);
+  let st, G = 0, far = 0, made = "", stuff = [], unit = 100, rest = [], jump = null, home = null, end = null, t0 = 0, track = null, stop = 0, doors = {}, trip = null;
+  const { m, rail, cake, wave, wheel, GROW, loco, truck, sheep, stands, blossom, duck } = kit(() => st);
   /* in the order the path comes to them. The one he has just been in is behind him, and last */
   const spots = [...host.querySelectorAll("[data-game]:not([hidden])")].sort((a, b) => (a.dataset.slot || "").localeCompare(b.dataset.slot || "")).map((el, i) => ({ el, game: el.dataset.game, i, slot: el.dataset.slot || "", born: way.born?.includes(el.dataset.game), q: 0, v: 0, svg: null }));
   const pal = host.querySelector("#pal:not([hidden])"), fork = spots.filter(p => p.slot && p.slot !== "back").length, hop = { t: -9 };
+  /* a line, and how far along it every point is */
+  const rails = line => { const at = [0]; for(let i = 1; i < line.length; i++) at.push(at[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); return { line, at, all: at[at.length - 1] }; };
+  const along = (t, s) => { let i = 1; while(i < t.line.length - 1 && t.at[i] < s) i++; const a = t.line[i - 1], b = t.line[i], f = (s - t.at[i - 1]) / (t.at[i] - t.at[i - 1] || 1); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
   const age = () => st.calm ? 99 : (performance.now() - t0) / 1000;
   const spring = t => t <= 0 ? 0 : 1 - Math.exp(-t * 7) * Math.cos(t * 13);
   const who = document.createElement("div"); /* never the same letter in two places: with four letters the pond has its fish instead */
@@ -149,12 +152,15 @@ export function meadow(host, letters, last = "pop", way = {}){
     if(!fork) lines = [curve([[a[0] + (lying ? -1.6 : 1.2) * at[0].S, a[1] - at[0].S * (lying ? .1 : 1.1)], ...pts, [pts[n - 1][0] + at[n - 1].S * (lying ? 1.5 : -.12), pts[n - 1][1] + at[n - 1].S * .1]])];
     else {
       const r = pal ? st.rect(pal) : { cx: st.W * .5, b: st.H * .95, w: 60, h: 80 }, css = getComputedStyle(host), pc = v => parseFloat(css.getPropertyValue(v)) / 100;
-      home = { r, sx: r.cx, sy: r.b, w: r.w, at: ground(r.cx, r.b) };
+      home = { r, sx: r.cx, sy: r.b, w: r.w, at: ground(r.cx, r.b + r.w * .10) }; home.W = r.w * st.k(home.at[1]);
       const ex = st.W * pc("--tx"), ey = st.H * pc("--ty"); end = { sx: ex, sy: ey, at: ground(ex, ey), h: st.H * pc("--th") };
-      const from = lying ? ground(-st.W * .12, r.b - r.h * .02) : ground(st.W * .56, st.H * 1.12), here = [home.at[0], home.at[1] - r.w * .15], ways = pts.filter((_, i) => at[i].slot !== "back");
+      const from = ground(-Math.max(st.W * .12, r.w * 1.6), r.b + r.h * (lying ? .02 : .10)), here = [home.at[0], home.at[1]], ways = pts.filter((_, i) => at[i].slot !== "back");
       const over = lying ? [end.at] : [ground(st.W * .64, st.H * .47), end.at];
       lines = fork > 2 ? [curve([from, here, ...ways, end.at])] : [curve([from, here, ways[0], ...over]), curve([here, ways[1], [ways[1][0] + at[1].S * .5, ways[1][1] + at[1].S * .06]])];
-      road = lines[0].slice(0, 15);
+      /* the train's way in: along the road, and then a little to the side, so that he sees all of it
+         and the letter does not stand in front of the engine */
+      const nose = ground(r.cx + r.w * 1.15, r.b - r.w * .16), on = ground(r.cx + r.w * 2.3, r.b - r.w * .55);
+      track = rails([...curve([from, here, nose, on])]); stop = track.at[14] + home.W * GAP; doors = Object.fromEntries(at.map((p, i) => [p.game, { to: pts[i], mid: !lying && p.slot === "0" ? lines[0][20] : null }]));
     }
     const line = lines.flat();
     const strip = (w, y) => lines.flatMap(line => { const L = line.map((p, i) => { const q = line[Math.max(0, i - 1)], r = line[Math.min(line.length - 1, i + 1)], dx = r[0] - q[0], dz = r[1] - q[1], l = Math.hypot(dx, dz) || 1, e = w * (1 + .10 * Math.sin(i * 1.3) + .06 * Math.sin(i * 2.9)) * (st.W > st.H ? 1 : Math.sqrt(clamp((line.length - i) / 8, .02, 1))); return [[p[0] - dz / l * e, y, p[1] + dx / l * e], [p[0] + dz / l * e, y, p[1] - dx / l * e]]; }), o = [];
@@ -164,8 +170,8 @@ export function meadow(host, letters, last = "pop", way = {}){
     const off = (x, z) => Math.min(...line.map(p => Math.hypot(p[0] - x, p[1] - z))) / wide;
     for(const line of lines) for(let i = 0; i < line.length; i++) for(const e of [-1, 1]) if(r() < .42 && !at.some(q => Math.hypot(line[i][0] - q.X, line[i][1] - q.z) < q.S * .56) && !(home && Math.hypot(line[i][0] - home.at[0], line[i][1] - home.at[1]) < wide * 3)){ const p = line[i], q = line[Math.min(line.length - 1, i + 1)], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, k = wide * (1.12 + r() * .2); stuff.push({ what: "stone", x: p[0] - dz / l * e * k, z: p[1] + dx / l * e * k, s: wide * (.13 + r() * .13), r: r(), n: r() }); }
     /* the sheep waits on the nearest open patch of grass: not in front of a game, a name or the button */
-    const TOP = { pop: .30, train: .34, wash: .10, peek: .02, party: .02 }, sw = at[0].r.w * (fork ? .36 : .46), sh = at[0].r.w * (fork ? .30 : .38), spot = [];
-    const keep = home ? [...at, { r: { x: home.r.x - 6, y: home.r.y, w: home.r.w + 12, h: home.r.h, b: home.r.b + 10 } }, { r: { x: end.sx - end.h * .36, y: end.sy - end.h, w: end.h * .72, h: end.h, b: end.sy + 4 } }] : at;
+    const TOP = { pop: .30, train: .08, wash: .10, peek: .02, party: .02 }, sw = at[0].r.w * (fork ? .36 : .46), sh = at[0].r.w * (fork ? .30 : .38), spot = [];
+    const keep = home ? [...at, { r: { x: home.r.x - 6, y: home.r.y, w: home.r.w * (pal ? 2.35 : 1) + 12, h: home.r.h, b: home.r.b + 10 } }, { r: { x: end.sx - end.h * .36, y: end.sy - end.h, w: end.h * .72, h: end.h, b: end.sy + 4 } }] : at;
     for(let sy = st.H * .24; sy < st.H * .985; sy += st.H * .02) for(let sx = sw * .6; sx < st.W - sw * .55; sx += st.W * .02)
       if(keep.every(p => sx + sw / 2 < p.r.x + p.r.w * .03 || sx - sw / 2 > p.r.x + p.r.w * .97 || sy < p.r.y + p.r.h * TOP[p.game] || sy - sh > p.r.b)) spot.push([sx, sy]);
     rest = at.map(p => { let best = null, d = 1e9; for(const q of spot){ const e = Math.hypot(q[0] - p.r.cx, (q[1] - sh / 2) - (p.r.y + p.r.h * .6)) + (fork ? (st.H - q[1]) * .8 : 0); if(e < d){ d = e; best = q; } }
@@ -215,9 +221,15 @@ export function meadow(host, letters, last = "pop", way = {}){
       [["#3d7fa8", .80], ["#5aa855", 1.47]].forEach(([c, d], i) => car(a + d, t => truck(on, t, rgb(c), i, -a * 26)));
       /* the steam stays where it was made, and the train goes on */
       if(!st.calm) for(let i = 0; i < 7; i++){ const g = ((st.t * 1.5 + i) % 7) / 7, b = a + g * 7 / 1.5 * .52 * .55, h = Math.atan2(Math.cos(b) * z1, Math.sin(b)); puff(Math.cos(b) * R + Math.cos(h) * .083, -.33 - g * .34, Math.sin(b) * R * z1 - Math.sin(h) * .083, .026 + g * .058, [1, 1, 1], .85 * (1 - g), 0); }
-      /* he waits on the platform, high enough to be seen over the train */
+      /* a little station: he waits under its roof, high enough to be seen over the train */
       on(m("soft"), M.at(0, -.055, .06, .40, .11, .22), rgb("#d9a866"), { kind: 3, a: 1, b: 1.2, gloss: .06 }); on(m("soft"), M.at(0, -.112, .06, .43, .024, .25), rgb("#fff3dc"), { gloss: .1 });
-      who_(0, -.122, .06, .37, { on: null });
+      for(const x of [-.235, .235]){ on(m("box"), M.at(x, -.37, .15, .026, .52, .026), rgb("#3f8f86"), { gloss: .4 }); on(m("dot"), M.at(x, -.13, .15, .030, .018, .030), rgb("#3f8f86"), { gloss: .4 }); }
+      for(let i = 0; i < 7; i++) on(m("soft"), chain(M.at((i - 3) * .092, -.655, .07), M.rx(.42), M.at(0, 0, 0, .092, .030, .34)), i % 2 ? WHITE : rgb("#3f9d92"), { gloss: .3 });
+      on(m("soft"), M.at(0, -.732, .225, .67, .034, .045), rgb("#2f7f76"), { gloss: .4 });
+      /* and its clock */
+      const c = M.at(0, -.820, .20); on(rail("disc"), chain(c, M.rx(H2), M.at(0, 0, 0, .092)), rgb("#2f7f76"), { gloss: .5 }); on(m("ball"), chain(c, M.at(0, 0, -.012, .074, .074, .022)), WHITE, { gloss: .5, glow: .15 });
+      for(const [a, l] of [[.5, .046], [-1.0, .034]]) on(m("box"), chain(c, M.rz(a), M.at(0, -l / 2, -.038, .011, l, .008)), DARK, { cast: false });
+      who_(0, -.122, .02, .35, { on: null });
     },
     wash(p, B, on, s){
       const O = { gloss: .50 }, z1 = .70, pink = rgb("#f7a9c4");
@@ -282,19 +294,19 @@ export function meadow(host, letters, last = "pop", way = {}){
     party(q, on){ for(let i = 0; i < 34; i++){ const a = i * 2.4, v = .5 + (i * 7 % 6) * .12; on(m("box"), chain(M.at(.05 + Math.cos(a) * q * .62 * v, -.62 - 4 * q * (1 - q * .85) * .42 * v, -.20 + Math.sin(a) * q * .34 * v), M.rx(q * 9 + i), M.rz(q * 7 + i), M.at(0, 0, 0, .034, .022, .006)), PARTY[i % 5], { glow: .3, cast: false }); } }
   };
   /* Off it goes. Gives back how long before the game should open, or 0 if there is nothing to wait for. */
-  const CROUCH = .07, AIR = .34, SHOW = .37;
+  const CROUCH = .07, AIR = .34, SHOW = .37, HEAD = .42 /* the train's start, before the sheep goes */, GAP = 1.04 /* from the engine to the wagon */;
   function leap(game){
     const i = spots.findIndex(p => p.game === game);
     if(i < 0 || !st || st.calm || jump || !rest.length || !host.classList.contains("real")) return 0;
-    jump = { i, t0: performance.now(), hit: false };
-    return (CROUCH + AIR + SHOW) * 1000;
+    const head = depart(game) ? HEAD : 0; jump = { i, t0: performance.now() + head * 1000, hit: false };
+    return { hit: (head + CROUCH + AIR) * 1000, all: (head + CROUCH + AIR + SHOW) * 1000 };
   }
   function flock(at){
     const r = rest[Math.max(0, spots.findIndex(p => p.game === last))]; if(!r) return;
     const size = at[0].r.w * st.k(r.z) * (fork ? .31 : .40), t = jump ? (performance.now() - jump.t0) / 1000 : 0, left = r.x > st.cx;      /* it faces into the meadow */
     if(!jump || t < CROUCH){
       const beat = (st.t % 6.5), up = st.calm || beat > .9 ? 0 : Math.abs(Math.sin(beat / .45 * Math.PI)) * .16, graze = st.calm ? 0 : clamp(Math.sin(st.t * .7) * 3 - 1.6, 0, 1);
-      st.touch(r.x, G - 3.5, r.z, size * .42, .30, .7); sheep(r.x, G - 4 - up * size, r.z, size, left ? 2.05 : 1.09, 0, 0, jump ? t / CROUCH : 0, graze * .55 + wave(2.2) * .03); return;
+      st.touch(r.x, G - 3.5, r.z, size * .42, .30, .7); sheep(r.x, G - 4 - up * size, r.z, size, left ? 2.05 : 1.09, 0, 0, jump ? clamp(t / CROUCH, 0, 1) : 0, graze * .55 + wave(2.2) * .03); return;
     }
     const a = at[jump.i], S = a.S, [lx, ly, lz] = LAND[a.game](), X = a.X + lx * S, Y = G + ly * S, Z = a.z + lz * S, f = clamp((t - CROUCH) / AIR, 0, 1), right = X > r.x;
     if(f < 1){ const x = r.x + (X - r.x) * f, z = r.z + (Z - r.z) * f, high = S * .62 + Math.abs(Z - r.z) * .10, y = G - 4 + (Y - G) * f - 4 * f * (1 - f) * high; sheep(x, y, z, size + (S * .44 - size) * f, right ? .45 : 2.69, -(1 - 2 * f) * .55, 1); return; }
@@ -305,12 +317,30 @@ export function meadow(host, letters, last = "pop", way = {}){
 
   let puff, who_;
 
-  /* his friend: it walks up the path to where it splits, and waits there with him */
+  /* His own train: blue, with one open wagon, and his newest letter standing in it. It drives in
+     along the road to where that splits, and waits there; when he has chosen, it sets off. */
+  const BLUE = rgb("#2f86c9"), SUN = rgb("#f6b93b"), RIDE = 1.5;
+  const where = () => { const go = way.walk ? clamp((age() - .1) / RIDE, 0, 1) : 1; return stop * (1 - (1 - go) * (1 - go)); };
+  function depart(game){
+    const d = doors[game]; if(!track || !home || !pal || !d) return false;
+    /* what it has driven, then round to the door: he may have tapped while it was still coming */
+    const s = where(), upto = track.line.filter((_, i) => track.at[i] < s), a = along(track, s), n = upto.length, back = along(track, Math.max(0, s - home.W * .5));
+    const bend = curve([back, a, ...(d.mid ? [d.mid] : []), d.to]).slice(14);
+    trip = { on: rails([...upto, ...bend, d.to]), from: n ? track.at[n - 1] + Math.hypot(a[0] - upto[n - 1][0], a[1] - upto[n - 1][1]) : 0, t0: performance.now() }; return true;
+  }
   function friendly(){
-    if(!home || !pal) return; const T = way.walk ? age() - .15 : 9, go = clamp(T / 1.5, 0, 1), i = go * (road.length - 1), a = road[i | 0], b = road[Math.min(road.length - 1, (i | 0) + 1)], f = i % 1;
-    const x = go < 1 ? a[0] + (b[0] - a[0]) * f : home.at[0], z = go < 1 ? a[1] + (b[1] - a[1]) * f : home.at[1], since = (performance.now() - hop.t) / 1000, idle = (st.t + 2) % 7.5;
-    const up = st.calm ? 0 : go < 1 ? Math.abs(Math.sin(go * Math.PI * 4)) * .16 : since < .5 ? Math.sin(since / .5 * Math.PI) * .42 : jump ? .12 : idle < .5 ? Math.sin(idle / .5 * Math.PI) * .10 : 0, w = home.w * st.k(z);
-    if(z > -st.F * .8) stands(pal.querySelector(".friend"), x, G - 3 - up * w, z, w, { on: G - 3 });
+    if(!home || !pal || !track) return; const w = home.W, k = w * 1.02 / 112, since = (performance.now() - hop.t) / 1000;
+    const g = trip ? clamp((performance.now() - trip.t0) / 1150, 0, 1) : 0, line = trip ? trip.on : track, s = trip ? trip.from + (trip.on.all - trip.from) * g * g * (3 - 2 * g) : where(), moving = !st.calm && (trip ? g < 1 : s < stop - 1);
+    const car = (q, draw) => { const a = along(line, q - w * .30), b = along(line, q + w * .30), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; if(z < -st.F * .8) return; const jog = moving ? Math.abs(Math.sin(st.t * 17 + q)) * w * .018 : 0; draw(chain(M.at(x, G - 3 - jog, z), M.ry(Math.atan2(a[1] - b[1], b[0] - a[0])), M.at(0, 0, 0, k)), x, z, jog); st.touch(x, G - 3.5, z, w * .52, .34, .6); };
+    const on = (mesh, t, c, o) => st.put(mesh, t, c, o), spin = s / (15 * k);
+    car(s, (t, x, z) => { loco(on, t, spin, BLUE);
+      const yaw = [t[0] / k, t[8] / k], X = x + yaw[0] * 30 * k, Z = z + yaw[1] * 30 * k, n = moving ? 7 : 3; if(!st.calm) for(let i = 0; i < n; i++){ const q = (st.t * (moving ? 1.6 : .35) + i / n) % 1; st.puff(X - (moving ? yaw[0] * q * w * .5 : -q * w * .06), G - 95 * k - q * w * .55, Z - (moving ? yaw[1] * q * w * .5 : 0), w * (.05 + q * .11), [1, 1, 1], (moving ? .8 : .5) * (1 - q), 0); } });
+    car(s - w * GAP, (t, x, z, jog) => {
+      on(rail("sole"), chain(t, M.at(0, -20, 0, .96, .6, .5)), DARK); on(m("box"), chain(t, M.at(0, -27, 0, 98, 8, 54)), SUN, { gloss: .5 });
+      for(const e of [-1, 1]) on(m("box"), chain(t, M.at(0, -35, e * 26, 98, 14, 4)), mix(SUN, [1, 1, 1], .25), { gloss: .5 }); for(const e of [-1, 1]) on(m("box"), chain(t, M.at(e * 48, -35, 0, 4, 14, 54)), mix(SUN, [1, 1, 1], .25), { gloss: .5 });
+      on(m("box"), chain(t, M.at(56, -20, 0, 22, 4, 6)), DARK); for(const e of [-23, 23]) for(const q of [-28, 28]) wheel(on, t, q, 13, e, spin);
+      const idle = (st.t + 2) % 7.5, up = st.calm ? 0 : since < .5 ? Math.sin(since / .5 * Math.PI) * .42 : moving ? 0 : idle < .5 ? Math.sin(idle / .5 * Math.PI) * .10 : 0;
+      stands(pal.querySelector(".friend"), x, G - 3 - jog - 31 * k - up * w, z, w * .92, { on: null }); });
   }
   /* now and then, for no reason at all, a family of ducks goes by */
   function waddle(){
