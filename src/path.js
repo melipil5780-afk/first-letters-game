@@ -28,7 +28,7 @@ const FADE = .9,         /* what he played long ago counts for less: he is three
       CLEAR = .5,        /* and a new favourite has to be clearly ahead, or the places would keep swapping */
       SHY = 2;           /* this many times walked past, and it is something else */
 
-export const fresh = () => ({ day: "", step: 0, used: 0, line: [...GAMES], score: {}, fav: "", last: "", shy: 0, side: 0, tree: 0, grew: "" });
+export const fresh = () => ({ day: "", step: 0, used: 0, been: [], line: [...GAMES], score: {}, fav: "", last: "", shy: 0, side: 0, tree: 0, grew: "" });
 
 /* what was saved, or as much of it as makes sense */
 export function load(p){
@@ -37,6 +37,7 @@ export function load(p){
   for(const k of ["step", "used", "shy", "side", "tree"]) s[k] = Math.max(0, p[k] | 0);
   for(const k of ["fav", "last"]) if(GAMES.includes(p[k])) s[k] = p[k];
   if(Array.isArray(p.line)) s.line = [...new Set([...p.line.filter(g => GAMES.includes(g)), ...GAMES])];
+  if(Array.isArray(p.been)) s.been = p.been.filter(g => GAMES.includes(g)).slice(-9);
   for(const g of GAMES){ const v = p.score && Number(p.score[g]); if(v > 0 && v < 1e3) s.score[g] = v; }
   return s;
 }
@@ -45,7 +46,7 @@ export function load(p){
 export const minutes = s => MINUTES.includes(s.minutes) ? s.minutes : s.rounds === 0 ? 0 : USUAL;
 
 /* A new day starts a new walk, from the same two places he was left with. */
-export function morning(p, day){ if(p.day === day) return false; p.day = day; p.step = p.used = 0; return true; }
+export function morning(p, day){ if(p.day === day) return false; p.day = day; p.step = p.used = 0; p.been = []; return true; }
 
 const best = (p, of) => [...of].sort((a, b) => (p.score[b] || 0) - (p.score[a] || 0))[0];      /* the first of equals */
 
@@ -73,7 +74,7 @@ export function finished(p, game, many = 2){
   for(const g in p.score) p.score[g] *= FADE;
   p.score[game] = (p.score[game] || 0) + 1;
   const top = best(p, GAMES); if(!p.fav || p.score[top] > (p.score[p.fav] || 0) + CLEAR) p.fav = top;
-  p.last = game; p.step++; p.side = (p.side + 1) % 6;      /* 6 goes into twos and threes */
+  p.been = [...p.been.slice(-8), game]; p.last = game; p.step++; p.side = (p.side + 1) % 6;      /* 6 goes into twos and threes */
 }
 
 /* `ms` of playing, whole seconds of it: the rest waits for next time */
@@ -86,6 +87,10 @@ export function grow(p){ if(p.grew === p.day) return false; p.grew = p.day; p.tr
 /* 0 in the morning, 1 when it is time to sleep: how low the sun is */
 export const late = (p, most) => most > 0 ? Math.min(1, p.used / 60 / most) : 0;
 /* only a grown-up can do this one */
-export function again(p){ p.step = p.used = 0; }
+export function again(p){ p.step = p.used = 0; p.been = []; }
+/* what he rides past on the way to the next two: the last three different ones, the latest first */
+export const passed = p => [...new Set([...p.been].reverse())].slice(0, 3);
+/* and what it looks like where he gets to. Another place after every round, and another first one every day */
+export const VIEWS = ["meadow", "snow", "farm", "autumn"], view = (p, ago = 0) => VIEWS[(p.step + p.tree + VIEWS.length - ago) % VIEWS.length];      /* ago 1: where he comes from */
 /* how big the tree is, of its full size: quick at first, so he can see it, and it never stops */
 export const tall = n => .34 + .66 * (1 - Math.exp(-n / 16));

@@ -9,7 +9,7 @@ import { makeWash }   from "./wash.js";
 import { wordFor, friend, jiggle, HUES } from "./art.js";
 import { makeDeep }   from "./deep.js";
 import { makeStage, real } from "./stage.js";
-import { meadow, bedtime } from "./land.js";
+import { rideFor, meadow, bedtime } from "./land.js";
 import * as P         from "./path.js";
 import { opening }    from "./open.js";
 import { makePeek }   from "./peek.js";
@@ -70,11 +70,12 @@ const app = {
 /* ---------- the path ----------
  * What stands on it today: path.js has the rules, land.js draws it. */
 const host = $("#scHome"), tiles = [...host.querySelectorAll("[data-game]")], pal = $("#pal"), night = $("#night");
-const LOOK = 900; let openFrom = 0, settleBy = 0;      /* until when a tap on the path chooses nothing */
+let openFrom = 0, settleBy = 0;      /* until when a tap on the path chooses nothing */
 let arriving = null,          /* he has just come from a game: { walk, seen: the places that were there before } */
     every = false;            /* all five and no bedtime, whatever the settings say: for the tests */
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-"); };      /* his day, not Greenwich's: toISOString() started tomorrow at suppertime */
 const asleep = () => !every && P.over(app.state.path, app.state.minutes);
+let arrived = 0;
 /* his train, for the simple pictures: with 3D it is a real one (land.js) */
 const CART = `<svg class="cart" viewBox="0 0 220 100" aria-hidden="true"><path d="M96 78h30" stroke="#3b352e" stroke-width="6"/><rect x="6" y="52" width="92" height="28" rx="6" fill="#f6b93b"/><rect x="6" y="52" width="92" height="9" rx="4.5" fill="#ffd77f"/><rect x="118" y="76" width="92" height="8" rx="4" fill="#3b352e"/><rect x="150" y="42" width="56" height="35" rx="15" fill="#2f86c9"/><rect x="122" y="22" width="42" height="56" rx="6" fill="#2f86c9"/><rect x="130" y="31" width="25" height="20" rx="5" fill="#dff3fc"/><rect x="116" y="12" width="54" height="12" rx="6" fill="#3b352e"/><path d="M185 42V24" stroke="#3b352e" stroke-width="11"/><path d="M177 22h16" stroke="#f3cd62" stroke-width="7" stroke-linecap="round"/><path d="M174 43v33" stroke="#f3cd62" stroke-width="4"/>${[[28, 12], [76, 12], [134, 13], [166, 13], [195, 11]].map(([x, r]) => `<circle cx="${x}" cy="${97 - r}" r="${r}" fill="#3b352e"/><circle cx="${x}" cy="${97 - r}" r="${r * .55}" fill="#f3cd62"/>`).join("")}</svg>`;
 function path(){
@@ -89,12 +90,14 @@ function path(){
     t.classList.toggle("born", !!(split && came && came.seen && !came.seen.includes(g))); }
   if(dark) return sleep(p, letters, came);
   /* he may still be tapping away at the game he was in: he sees where he is before a tap chooses for him */
-  openFrom = came && came.walk && split ? performance.now() + LOOK : 0; settleBy = openFrom && openFrom + 1600;
+  const ride = came && came.walk && split && !app.reduced, past = P.passed(p), took = !ride ? 0 : app.state.flat ? 1.4 : rideFor(past.length);
+  openFrom = ride ? performance.now() + took * 1000 - 350 : 0; settleBy = openFrom && openFrom + 1600;
   /* the newest letter he has walks with him, and the others are at home in the places */
   const with_ = letters[letters.length - 1]; if(split){ pal.innerHTML = CART + friend(with_, HUES[letters.length % HUES.length]); pal.classList.toggle("ride", !!(came && came.walk) && !app.reduced); }
   const rest = letters.filter(c => c !== with_), at = p.step * 2 % Math.max(1, rest.length), others = all ? letters : rest.length ? [...rest.slice(at), ...rest.slice(0, at)] : letters;
-  pack = real(app, "home", host, land = meadow(host, others, app.last, split ? { late: P.late(p, s.minutes), tree: P.tall(p.tree), walk: !!(came && came.walk), born: tiles.filter(t => t.classList.contains("born")).map(t => t.dataset.game), ducks: !!(came && came.walk) && Math.random() < .3 } : {}));
-  if(split && came && came.walk && !app.reduced) chugs(6, 120, 220);
+  pack = real(app, "home", host, land = meadow(host, others, app.last, split ? { late: P.late(p, s.minutes), tree: P.tall(p.tree), walk: !!ride, past, view: P.view(p), from: p.step ? P.view(p, 1) : P.view(p), seed: p.step + p.tree, born: tiles.filter(t => t.classList.contains("born")).map(t => t.dataset.game), ducks: !!(came && came.walk) && Math.random() < .3 } : {}));
+  clearTimeout(arrived); host.classList.toggle("riding", !!ride); host.style.setProperty("--ride", took - .2 + "s");
+  if(ride){ chugs(took / .24 | 0, 120, 230); arrived = setTimeout(() => host.classList.remove("riding"), took * 1000 + 100); }
 }
 /* The end of the path. The tree grows, one after another they shut their eyes, and she says
    "All done!": here, and nowhere else. */

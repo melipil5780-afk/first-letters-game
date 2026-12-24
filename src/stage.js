@@ -71,7 +71,7 @@ precision mediump float; void main(){}`;
    11 floorboards  12 a spotted tablecloth  13 wallpaper  14 a sandy path */
 const SOLID_F = LOOK + LIGHT + `
 in vec3 vP, vN, vO; flat in vec4 vC, vM; out vec4 o;
-uniform vec3 uG1, uG2; uniform vec4 uTrack; uniform float uRoll, uSea, uUnit;
+uniform vec3 uG1, uG2, uG3, uG4; uniform vec4 uTrack, uEdge; uniform float uRoll, uSea, uUnit;
 void main(){
   vec3 n = normalize(vN), c = lin(vC.rgb), view = normalize(vec3(uCam.xy, -uCam.z) - vP);
   float gloss = vM.x, glow = vM.y, kind = vC.a; bool flat_ = false;
@@ -79,7 +79,9 @@ void main(){
     vec2 g = vec2(vP.x + uRoll, vP.z) / uUnit;
     float far = vP.z / uCam.z;
     float big = noise(g * vec2(.35, .22)), mid = noise(g * vec2(1.7, .8)), fine = noise(g * vec2(9., 4.));
-    c = mix(lin(uG1), lin(uG2), clamp(big * .7 + mid * .35 - .05, 0., 1.));
+    float ab = clamp(big * .7 + mid * .35 - .05, 0., 1.); c = mix(lin(uG1), lin(uG2), ab);
+    /* where one kind of ground ends and the next begins: the old one is to the left of the line */
+    if(uEdge.w > 0.){ float by = vP.x + uRoll - max(uEdge.x + uEdge.y * vP.z, uEdge.z) + ((mid - .5) * 2.2 + (noise(g * vec2(5., 2.4)) - .5) * 1.1) * uEdge.w; c = mix(mix(lin(uG3), lin(uG4), ab), c, smoothstep(-uEdge.w * .35, uEdge.w * .35, by)); }
     c *= 1. + (fine - .5) * .16 * exp(-far * .7);
     float t = abs(vP.z - uTrack.x) / uTrack.y;                     /* the stones the rails lie on */
     float bed = smoothstep(1.12, .92, t + (noise(g * 5.) - .5) * .22);
@@ -136,7 +138,7 @@ void main(){
     vec2 g = vP.xz / uUnit; g.x += mod(floor(g.y), 2.) * .5; float l = length(fract(g) - .5), w = fwidth(g.y) * .8;
     c = mix(c, c * 1.32 + .04, smoothstep(.20 + w, .20 - w, l) * smoothstep(.9, .2, w)); c *= .97 + .05 * noise(vP.xz / uUnit * 16.);
   } else if(kind == 14.){                                          /* a sandy path */
-    vec2 g = vP.xz / uUnit; c *= .86 + .16 * noise(g * 5.) + .10 * noise(g * 21.);
+    vec2 g = vec2(vP.x + uRoll, vP.z) / uUnit; c *= .86 + .16 * noise(g * 5.) + .10 * noise(g * 21.);
   } else if(kind == 13.){                                          /* striped paper on the wall */
     float l = abs(fract(vP.x / uUnit * .8) - .5); c *= mix(1., .90, smoothstep(.24, .26, l)) * (.98 + .04 * noise(vP.xy / uUnit * 12.));
   } else if(kind == 8.){
@@ -656,7 +658,7 @@ async function begin(){
   function put(m, at, col, { kind = 0, gloss = .12, glow = 0, a = 0, b = 1, cast = true } = {}){
     if(m.used * EACH === m.list.length){ const l = new Float32Array(m.list.length * 2); l.set(m.list); m.list = l; }
     const o = m.used++ * EACH, l = m.list;
-    for(let i = 0; i < 12; i++) l[o + i] = at[i];
+    for(let i = 0; i < 12; i++) l[o + i] = at[i]; l[o + 3] += st.dx;
     l[o + 12] = col[0]; l[o + 13] = col[1]; l[o + 14] = col[2]; l[o + 15] = kind; l[o + 16] = gloss; l[o + 17] = glow; l[o + 18] = a; l[o + 19] = b;
     if(!cast) m.still = Math.max(m.still, 1);
   }
@@ -671,7 +673,7 @@ async function begin(){
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; only = null; quit(); });
 
   const st = {
-    W: 0, H: 0, t: 0, dt: 0, F: 1, cx: 0, cy: 0, mesh, remesh, put, glyph, drawing, emoji, canvas,
+    W: 0, H: 0, t: 0, dt: 0, F: 1, cx: 0, cy: 0, dx: 0 /* everything stands this much further to the right: how a scene goes along a road */, mesh, remesh, put, glyph, drawing, emoji, canvas,
     sun: [-.45, -.80, -.40], sunC: [1.05, .98, .84], skyC: [.50, .58, .68], gndC: [.34, .33, .28],
     fog: [1, 1, 1, 1], fogAt: [0, 0], sky: [[.6, .8, 1], [.9, .95, 1], [.9, .95, 1]], orb: [0, 0, 0, 0], orbC: [1, .9, .6], stars: 0, room: 0,
     look: { c: [0, 0, 0], w: 1000, d: 2000 }, soft: 1.2, ground: { a: [0, 0, 0], b: [0, 0, 0], track: [0, 1, 0, 0], roll: 0, sea: 0 }, unit: 100,
@@ -685,10 +687,10 @@ async function begin(){
       const r = o.rect || st.rect(svg); if(r.w < 2 || r.h < 2) return;
       const f = who.pose(svg, r, st.wx(r.x, z), st.wy(r.y, z), st.k(z), z, { t, dt: st.dt, calm: st.calm, touched }, o); if(!f) return;
       faces.push(f);
-      if(o.on != null) st.touch(f.X + 51 * f.kx, o.on, z + 5 * f.kx, 44 * f.kx, .50 * clamp(1 - (o.on - f.Y - 126 * f.ky) / (60 * f.ky), 0, 1));
+      if(o.on != null) st.touch(f.X + 51 * f.kx - st.dx, o.on, z + 5 * f.kx, 44 * f.kx, .50 * clamp(1 - (o.on - f.Y - 126 * f.ky) / (60 * f.ky), 0, 1));
     },
     /* The dark where a thing stands on something: without it everything floats. Flat on the ground at y. */
-    touch(x, y, z, r, a = .5, deep = .55){ if(a > .02) puffs.push([x, y, z, r, .05, .07, .13, a, 4, deep, 0, 0]); },
+    touch(x, y, z, r, a = .5, deep = .55){ if(a > .02) puffs.push([x + st.dx, y, z, r, .05, .07, .13, a, 4, deep, 0, 0]); },
     /* a letter painted on something: no eyes, no feet. x, y is its middle; size is its height in letter units */
     stamp(ch, x, y, z, unit, col, thick = 4){
       faces.push({ glyph: glyph(ch), X: x - 50 * unit, Y: y - 81 * unit, kx: unit, ky: unit, z, a: 1, col, eyes: 0, feet: false, dress: 0, shut: 0, lid: 0, gaze: [0, 0], eye: 50, warm: 1, thick, rim: 0, flat: true });
@@ -704,7 +706,7 @@ async function begin(){
       faces.push(f);
     },
     /* how: 0 steam, 1 soap, 2 water, 3 glow */
-    puff(x, y, z, r, col, a, how = 0, tall = 1){ puffs.push([x, y, z, r, ...col, a, how, tall, (x * .013 + r) % 7, 0]); }
+    puff(x, y, z, r, col, a, how = 0, tall = 1){ puffs.push([x + st.dx, y, z, r, ...col, a, how, tall, (x * .013 + r) % 7, 0]); }
   };
 
   function size(){
@@ -730,7 +732,7 @@ async function begin(){
   }
   function solids(p, casting){
     const f = use(p); f("uCast", casting ? 1 : 0);
-    const g = st.ground; f("uG1", ...g.a); f("uG2", ...g.b); f("uTrack", ...g.track); f("uRoll", g.roll); f("uSea", g.sea);
+    const g = st.ground; f("uG1", ...g.a); f("uG2", ...g.b); f("uTrack", ...g.track); f("uRoll", g.roll); f("uSea", g.sea); const old = g.old; f("uEdge", ...(old ? old.edge : [0, 0, 0, 0])); if(old){ f("uG3", ...old.a); f("uG4", ...old.b); }
     for(const m of meshes.values()) if(m.used && !(casting && m.still)){ gl.bindVertexArray(m.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, m.used); }
   }
   function render(){
@@ -770,7 +772,7 @@ async function begin(){
     const r = host.getBoundingClientRect(); box = { left: r.left + host.clientLeft, top: r.top + host.clientTop };
     st.dt = dt; t += dt; st.room = 0; st.stars = 0; st.t = t; touched.left -= dt;
     for(const m of meshes.values()){ m.used = 0; m.still = 0; } faces = []; puffs = [];
-    scene.frame(st, dt); render();
+    st.dx = 0; scene.frame(st, dt); render();
   }
   function loop(ts){
     raf = 0; if(!host) return;
