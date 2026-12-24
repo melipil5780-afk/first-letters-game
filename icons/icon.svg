@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e4f2fa"/>
+      <stop offset="1" stop-color="#b4dcef"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.33" cy="0.28" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#sky)"/>
+
+  <!-- small bubble, lower left -->
+  <circle cx="126" cy="372" r="68" fill="#ffffff" fill-opacity=".55"/>
+  <circle cx="126" cy="372" r="68" fill="url(#shine)"/>
+  <circle cx="126" cy="372" r="68" fill="none" stroke="#ffffff" stroke-opacity=".9" stroke-width="5"/>
+  <text x="126" y="372" font-family="Avenir Next,Helvetica,sans-serif" font-weight="700"
+        font-size="76" fill="#3d7fa8" text-anchor="middle" dominant-baseline="central">a</text>
+
+  <!-- big bubble -->
+  <circle cx="296" cy="226" r="150" fill="#ffffff" fill-opacity=".6"/>
+  <circle cx="296" cy="226" r="150" fill="url(#shine)"/>
+  <circle cx="296" cy="226" r="150" fill="none" stroke="#ffffff" stroke-opacity=".95" stroke-width="8"/>
+  <text x="296" y="232" font-family="Avenir Next,Helvetica,sans-serif" font-weight="700"
+        font-size="188" fill="#dd5347" text-anchor="middle" dominant-baseline="central">A</text>
+
+  <!-- two little rising dots -->
+  <circle cx="416" cy="418" r="26" fill="#ffffff" fill-opacity=".6"/>
+  <circle cx="68" cy="176" r="17" fill="#ffffff" fill-opacity=".55"/>
+</svg>

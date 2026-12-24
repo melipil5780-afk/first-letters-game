@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>First Letters</title>
+<meta name="claude:search" content="First Letters is a letter-learning game for a three-year-old, voiced throughout by one familiar grown-up rather than a synthetic voice. Five little games: baking a birthday cake and lighting its candles, popping bubbles, sending letters off on a train, scrubbing muddy letters clean, and opening doors to see who is hiding. There is no score, no timer, no streak and no way to lose; letters are introduced one at a time and come back on a spaced schedule. Similar in spirit to Endless Alphabet, Sago Mini and Montessori sandpaper letters.">
+<link rel="stylesheet" href="src/style.css">
+
+<!-- Add to Home Screen: it opens like an app, with no address bar for a
+     three-year-old to land on, and it works with no network at all. -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d3e9f5">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="First Letters">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ============ choose a game ============ -->
+  <section class="screen" data-screen="home" id="scHome">
+    <h1 class="sr">First Letters</h1>
+    <div class="menu">
+      <button class="tile" data-game="pop" type="button">
+        <span class="shot"><img src="art/card-pop.webp" width="520" height="520" alt="" draggable="false"></span><img class="who" src="art/who-pop.webp" alt="" draggable="false">
+        <b>Bubbles</b>
+      </button>
+      <button class="tile" data-game="train" type="button">
+        <span class="shot"><img src="art/card-train.webp" width="520" height="520" alt="" draggable="false"></span><img class="who" src="art/who-train.webp" alt="" draggable="false">
+        <b>Train</b>
+      </button>
+      <button class="tile" data-game="wash" type="button">
+        <span class="shot"><img src="art/card-wash.webp" width="520" height="520" alt="" draggable="false"></span><img class="who" src="art/who-wash.webp" alt="" draggable="false">
+        <b>Bath time</b>
+      </button>
+      <button class="tile" data-game="peek" type="button">
+        <span class="shot"><img src="art/card-peek.webp" width="520" height="520" alt="" draggable="false"></span><img class="who" src="art/who-peek.webp" alt="" draggable="false">
+        <b>Who’s hiding?</b>
+      </button>
+      <button class="tile" data-game="party" type="button">
+        <span class="shot"><img src="art/card-party.webp" width="520" height="520" alt="" draggable="false"></span><img class="who" src="art/who-party.webp" alt="" draggable="false">
+        <b>Birthday</b>
+      </button>
+    </div>
+    <!-- the friend who walks with him, and everybody asleep at the end of the day -->
+    <button id="pal" type="button" aria-label="Your letter friend"></button>
+    <div id="night" hidden><i class="moon"></i><i class="blossom"></i><div class="beds"></div></div>
+  </section>
+
+  <!-- ============ a new letter arrives ============ -->
+  <section class="screen" data-screen="arrive" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+    </div>
+    <div id="arrive" class="world"></div>
+  </section>
+
+  <!-- ============ pop ============ -->
+  <section class="screen" data-screen="pop" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+      <span class="ask" id="popAsk">Listen&hellip;</span>
+      <button class="icon" id="popAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+    <div id="field"></div>
+    <div id="jar"></div>
+  </section>
+
+  <!-- ============ the letter train ============ -->
+  <section class="screen" data-screen="train" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+    </div>
+    <div id="train" class="world" data-place="meadow"><i class="stars"></i><i class="sunny"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="hills"></i><i class="trees"></i><i class="grass"></i><i class="rails"></i><i class="flakes"></i></div>
+  </section>
+
+  <!-- ============ bath time ============ -->
+  <section class="screen" data-screen="wash" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+    </div>
+    <div id="wash" class="world">
+      <i class="water"></i>
+      <svg class="shower" viewBox="0 0 90 70" aria-hidden="true"><path d="M45 0v26" stroke="#8fa6b0" stroke-width="9"/><path d="M12 48a33 24 0 0 1 66 0z" fill="#b9cbd3" stroke="#8fa6b0" stroke-width="3"/><g fill="#6fb9d8"><circle cx="26" cy="56" r="3"/><circle cx="39" cy="58" r="3"/><circle cx="52" cy="58" r="3"/><circle cx="65" cy="56" r="3"/></g></svg>
+      <div class="spot"></div>
+      <button class="duck" type="button" aria-label="Rubber duck"><svg viewBox="0 0 100 84" aria-hidden="true"><path d="M14 48c-6-10-8-16-4-20 14 8 20 12 34 10 2-28 42-32 46-6 10 2 8 12-2 13-4 4-6 6-6 12-4 24-58 26-68-9z" fill="#ffd23f" stroke="#d9a514" stroke-width="2.500"/><path d="M84 33c10-4 16 0 14 5-3 6-12 6-17 2z" fill="#f0862b"/><circle cx="70" cy="28" r="4.500" fill="#332e27"/><circle cx="71.500" cy="26.500" r="1.500" fill="#fff"/><path d="M34 52c10 10 26 8 30-4" stroke="#d9a514" stroke-width="3" fill="none" stroke-linecap="round"/></svg></button>
+      <div class="sponge" aria-hidden="true"><svg viewBox="0 0 110 76"><rect x="4" y="6" width="102" height="62" rx="20" fill="#f8d45c" stroke="#d9ae32" stroke-width="4"/><path d="M6 46h98v6a18 18 0 0 1-18 16H24A18 18 0 0 1 6 52z" fill="#6cc08b"/><g fill="#e2b53a"><circle cx="28" cy="24" r="5"/><circle cx="52" cy="18" r="3.500"/><circle cx="66" cy="32" r="6"/><circle cx="88" cy="22" r="4"/><circle cx="42" cy="35" r="3.500"/></g></svg></div>
+    </div>
+  </section>
+
+  <!-- ============ who's hiding ============ -->
+  <section class="screen" data-screen="peek" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+    </div>
+    <div id="peek"></div>
+  </section>
+
+  <!-- ============ the birthday party ============ -->
+  <section class="screen" data-screen="party" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+      <span class="ask" id="partyAsk"></span>
+      <button class="icon" id="partyAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+    <div id="party" class="world"></div>
+  </section>
+
+</div>
+
+<button id="cog" type="button" aria-label="Grown-up settings">
+  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.6v2.6M12 18.8v2.6M4.2 12H1.6M22.4 12h-2.6M6.5 6.5 4.7 4.7M19.3 19.3l-1.8-1.8M17.5 6.5l1.8-1.8M4.7 19.3l1.8-1.8"/></svg>
+</button>
+<div id="hold" hidden>Grown-ups: press and hold</div>
+
+<div id="start">
+  <h1 aria-label="First Letters"><span>First</span> <span>Letters</span></h1>
+  <button id="go" type="button"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.500 6.200v11.600l9.600-5.800z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></i><b>Let's play!</b></button>
+  <div class="hello" aria-hidden="true"><img src="art/who-train.webp" alt="" draggable="false"><img src="art/who-pop.webp" alt="" draggable="false"><img src="art/who-peek.webp" alt="" draggable="false"></div>
+</div>
+
+<div id="panel" hidden>
+  <div class="sheet" role="dialog" aria-label="Grown-up settings">
+    <h2>Grown-up settings</h2>
+    <p class="sub">Type his name first. He starts with A, B, C and D, and then his own letters come next, because he will learn those fastest.</p>
+
+    <label for="kidname">His name</label>
+    <input id="kidname" type="text" autocomplete="off" placeholder="e.g. Dovid" spellcheck="false">
+
+    <label>How he is doing</label>
+    <p class="sub" id="report" style="margin:4px 0 0"></p>
+    <ul id="ladder"></ul>
+    <p class="sub" style="margin:8px 0 0">Every letter climbs by itself. Three more right answers than wrong moves it up a step, and wrong ones bring it back down. If the game had to show him which one, or he is only drumming on the screen, it doesn't count. He never sees this.</p>
+
+    <div class="tip" id="suggest" hidden>
+      <b id="suggestTitle">Next letter</b>
+      <p id="suggestText"></p>
+      <p style="margin-top:8px">The order they come in:</p>
+      <div id="order"></div>
+      <button class="mini" id="suggestBtn" type="button">Add</button>
+    </div>
+
+    <label>His letters</label>
+    <div class="letters" id="letterGrid"></div>
+    <label>His little letters</label>
+    <div class="letters" id="littleGrid"></div>
+    <p class="warn" id="warn"></p>
+    <p class="sub" style="margin:6px 0 0">Green ones he has. If he already knows some others, tap them: they come next, one a day he plays. Tap a green one to take it out.</p>
+    <button class="mini" id="startOver" type="button">Start his letters over</button>
+
+    <div class="row">
+      <div class="txt"><b>New letters come by themselves</b><span>In a little parcel he opens. He starts with A, B, C and D, then never gets more than one a day.</span></div>
+      <button class="sw" id="swAuto" type="button" role="switch" aria-pressed="true" aria-label="New letters come by themselves"></button>
+    </div>
+
+    <div class="row">
+      <div class="txt"><b>Little letters too</b><span>Once he knows a big letter, its little one comes to join it: a after A. Off means big letters only.</span></div>
+      <button class="sw" id="swSmall" type="button" role="switch" aria-pressed="true" aria-label="Little letters too"></button>
+    </div>
+
+    <div class="row">
+      <div class="txt"><b>Say the sounds too</b><span>Once he can find a letter by its name, you say its sound after it: &ldquo;B, b&rdquo;. Off means names only.</span></div>
+      <button class="sw" id="swSounds" type="button" role="switch" aria-pressed="true" aria-label="Say the sounds too"></button>
+    </div>
+
+    <label>How old is he?</label>
+    <div class="seg" id="ageSeg">
+      <button type="button" data-stage="3" aria-pressed="true">3</button>
+      <button type="button" data-stage="4" aria-pressed="false">3&frac12;&ndash;4</button>
+      <button type="button" data-stage="5" aria-pressed="false">4 and up</button>
+    </div>
+    <p class="sub" style="margin:6px 0 0">This only sets the limits: up to 3, 4 or 5 letters to choose between, and a new letter about every other day he plays, or every day from four. Inside that, the game goes by how he does.</p>
+
+    <label>His path</label>
+    <p class="sub" style="margin:4px 0 0">After every round he comes back to the path. One place is his favourite, which the game works out from what he plays, and the other is something new. One of them is always a game where he finds letters.</p>
+    <p class="ask1">Places to choose from</p>
+    <div class="seg" id="chooseSeg">
+      <button type="button" data-n="2" aria-pressed="true">2</button>
+      <button type="button" data-n="3" aria-pressed="false">3</button>
+      <button type="button" data-n="5" aria-pressed="false">All five</button>
+    </div>
+    <p class="ask1">Rounds before the letters go to sleep</p>
+    <div class="seg" id="roundsSeg">
+      <button type="button" data-n="3" aria-pressed="false">3</button>
+      <button type="button" data-n="4" aria-pressed="true">4</button>
+      <button type="button" data-n="6" aria-pressed="false">6</button>
+      <button type="button" data-n="0" aria-pressed="false">No end</button>
+    </div>
+    <p class="sub" id="pathNow" style="margin:8px 0 0"></p>
+    <button class="mini" id="pathAgain" type="button" hidden>Wake them up: another path today</button>
+    <p class="ask1">Or open any game now</p>
+    <div class="opens" id="opens">
+      <button type="button" data-open="pop">Bubbles</button><button type="button" data-open="train">Train</button><button type="button" data-open="party">Birthday</button><button type="button" data-open="wash">Bath time</button><button type="button" data-open="peek">Who’s hiding?</button>
+    </div>
+
+    <div class="row">
+      <div class="txt"><b>Hold the bubbles still</b><span>Moving bubbles are the fun part, but if his fingers can't catch them yet, this parks them.</span></div>
+      <button class="sw" id="swStill" type="button" role="switch" aria-pressed="false" aria-label="Hold the bubbles still"></button>
+    </div>
+
+    <div class="row">
+      <div class="txt"><b>Simple pictures</b><span>Flat drawings instead of 3D. Turn it on if the games feel slow on this device.</span></div>
+      <button class="sw" id="swFlat" type="button" role="switch" aria-pressed="false" aria-label="Simple pictures"></button>
+    </div>
+
+    <div class="row">
+      <div class="txt"><b>Pops and clunks</b><span>The little game noises. Off leaves only your voice.</span></div>
+      <button class="sw" id="swSfx" type="button" role="switch" aria-pressed="true" aria-label="Game sounds"></button>
+    </div>
+
+    <div class="row">
+      <div class="txt"><b>Music on the way in</b><span>A quiet tune on the opening page and in the meadow. Never in a game, so he can hear the letters.</span></div>
+      <button class="sw" id="swMusic" type="button" role="switch" aria-pressed="true" aria-label="Music on the way in"></button>
+    </div>
+
+    <div class="row">
+      <div class="txt"><b>Use "Clever boy!"</b><span>Off by default. Praising what he did ("You found it!") builds more persistence than praising who he is. Your recording is there if you want it.</span></div>
+      <button class="sw" id="swPraise" type="button" role="switch" aria-pressed="false" aria-label="Use Clever boy"></button>
+    </div>
+
+    <div class="row">
+      <div class="txt"><b>Say the word after</b><span>He hears "B", then "ball" — tying the letter to something he already knows.</span></div>
+      <button class="sw" id="swWord" type="button" role="switch" aria-pressed="true" aria-label="Say the word after"></button>
+    </div>
+
+    <div class="tip"><b>The part that matters most</b><p>Sit next to him and talk while he plays. Ask what else starts with that letter; point at letters in his books and on the street. A grown-up talking alongside helps him use what he meets here.</p></div>
+
+    <button class="done2" id="panelDone" type="button">Back to the games</button>
+  </div>
+</div>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

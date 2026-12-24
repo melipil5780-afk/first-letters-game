@@ -1,0 +1,559 @@
+/* Her fonts, carried with the game. Loaded from the device, never from a
+   third party: it works on a plane, and no one else learns that a child is
+   playing. Both are variable fonts under the SIL Open Font License — see
+   fonts/README.md. */
+@font-face{
+  font-family:"Baloo 2"; font-style:normal; font-weight:400 800;
+  font-display:swap; src:url("../fonts/baloo2.woff2") format("woff2");
+}
+@font-face{
+  font-family:"Nunito"; font-style:normal; font-weight:200 1000;
+  font-display:swap; src:url("../fonts/nunito.woff2") format("woff2");
+}
+
+/* One committed look: daylight, paper and meadow. No dark mode, no themes —
+   a three-year-old wants the same place every time. */
+:root{
+  --sky:#d3e9f5; --sky-deep:#b4dcef; --meadow:#78bd74; --meadow-deep:#56a053;
+  --card:#fffdf6; --card-edge:#e4d7bd; --ink:#332e27; --ink-soft:#7a6f60;
+  --accent:#dd5347; --accent-deep:#bf4036; --good:#4f9d4b; --calm:#3d7fa8;
+  --wood:#c08b4e; --wood-deep:#a9763d; --inside:#5b3f26; --crayon:#e0794a;
+  --font-letter:"Baloo 2",ui-rounded,"Trebuchet MS",system-ui,sans-serif;
+  --font-ui:"Nunito",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
+  overflow:hidden;position:fixed;inset:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:none;
+  -webkit-user-select:none;user-select:none}
+#app{height:100%;display:flex;flex-direction:column}
+.screen{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
+  padding-left:max(14px,env(safe-area-inset-left,0px));
+  padding-right:max(14px,env(safe-area-inset-right,0px))}
+.screen[hidden],#panel[hidden],#start[hidden],#suggest[hidden],#hold[hidden]{display:none!important}
+
+.topbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding-right:44px;
+  padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:6px;min-height:54px}
+.icon{flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:2px solid var(--card-edge);
+  border-bottom-width:4px;background:var(--card);color:var(--ink-soft);cursor:pointer;
+  display:flex;align-items:center;justify-content:center}
+.icon:active{transform:translateY(2px);border-bottom-width:2px}
+.icon svg{width:23px;height:23px}
+.spacer{width:44px;flex:0 0 auto}
+.ask{flex:1 1 auto;min-width:0;text-align:center;font-family:var(--font-letter);font-weight:800;
+  font-size:clamp(19px,4.4vw,27px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon:focus-visible,.pill:focus-visible,.tile:focus-visible,#go:focus-visible,
+.bub:focus-visible,.quiet:focus-visible
+  {outline:4px solid #2b6ea8;outline-offset:3px}
+
+.pill{font-family:var(--font-ui);font-weight:700;font-size:15px;color:#fff;background:var(--calm);
+  border:0;border-bottom:5px solid #2d6485;border-radius:999px;padding:12px 22px;cursor:pointer}
+.pill:active{transform:translateY(3px);border-bottom-width:2px}
+.quiet{font:inherit;font-weight:700;font-size:14px;color:var(--ink-soft);background:transparent;
+  border:2px solid var(--card-edge);border-radius:999px;padding:9px 18px;cursor:pointer}
+
+/* ---------------- pop ---------------- */
+/* The water used to be the same pale blue as the bubbles, so the bubbles were
+   nearly invisible against it. It is deeper at the bottom now, and light comes
+   down from the top, which gives every bubble an edge to be seen against. */
+#field{flex:1 1 auto;min-height:0;position:relative;overflow:hidden;border-radius:22px;
+  background:
+    linear-gradient(185deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%),
+    radial-gradient(135% 95% at 50% 112%,#4e9ec4 0%,#73bade 34%,#a7d8ef 68%,#cdeaf8 100%)}
+/* Each bubble gets its own hue (--h, set in pop.js). Soap-bubble colours:
+   translucent and light, but actually coloured, so six on screen look like six
+   things rather than one thing repeated. The letter is near-black with a white
+   halo, because it has to be legible over any of them. */
+.bub{position:absolute;left:0;top:0;border-radius:50%;cursor:pointer;border:0;padding:0;
+  --h:200;
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-letter);
+  font-weight:800;color:#16323f;will-change:transform;
+  text-shadow:0 1px 0 rgba(255,255,255,.95),0 0 10px rgba(255,255,255,.8);
+  background:
+    radial-gradient(circle at 30% 24%,rgba(255,255,255,1) 0%,rgba(255,255,255,.55) 14%,rgba(255,255,255,0) 38%),
+    radial-gradient(circle at 74% 78%,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 26%),
+    radial-gradient(circle at 50% 50%,
+      hsl(var(--h) 90% 90% / .9) 0%,
+      hsl(var(--h) 78% 76% / .82) 62%,
+      hsl(var(--h) 66% 60% / .92) 100%);
+  box-shadow:inset 0 0 18px rgba(255,255,255,.85),
+             inset -4px -6px 16px hsl(var(--h) 60% 45% / .3),
+             0 6px 18px hsl(var(--h) 55% 32% / .3)}
+.bub.gone{animation:burst .2s ease-out forwards;pointer-events:none}
+@keyframes burst{0%{opacity:1;filter:brightness(1)}
+  55%{opacity:.7;filter:brightness(1.5) saturate(.4)}
+  100%{opacity:0;filter:brightness(1.9) saturate(0)}}
+/* the silent nudge when he has stalled */
+.bub.hint{animation:hint 1.3s ease-in-out}
+@keyframes hint{0%,100%{box-shadow:inset 0 0 14px rgba(255,255,255,.75),0 4px 14px rgba(45,100,133,.22)}
+  50%{box-shadow:inset 0 0 20px rgba(255,255,255,.95),0 0 0 7px rgba(255,255,255,.55),0 4px 18px rgba(45,100,133,.3)}}
+.drop{position:absolute;border-radius:50%;background:rgba(255,255,255,.9);pointer-events:none;
+  transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s linear}
+/* a clear bubble with nothing written on it. It teaches nothing and it is
+   there for exactly that reason: most of what he touches should just be fun. */
+.bub.plain{background:
+    radial-gradient(circle at 30% 24%,rgba(255,255,255,1) 0%,rgba(255,255,255,.5) 14%,rgba(255,255,255,0) 36%),
+    radial-gradient(circle at 74% 78%,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 26%),
+    radial-gradient(circle at 50% 50%,
+      hsl(var(--h) 85% 93% / .7) 0%,
+      hsl(var(--h) 72% 82% / .55) 66%,
+      hsl(var(--h) 62% 68% / .72) 100%)}
+/* the one she asked for comes to meet him, and stays while she says who it is */
+.found{position:absolute;z-index:6;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(20,60,90,.35))}
+.found .friend{width:100%;height:100%;overflow:visible}
+.found .pic{position:absolute;right:-34%;bottom:2%;animation:popin .4s cubic-bezier(.3,1.7,.5,1)}
+/* the whole screen when the row is full */
+.drop.confetti{background:none;border-radius:3px;animation:rise 1.5s cubic-bezier(.25,.6,.4,1) forwards;
+  box-shadow:0 0 0 0 transparent}
+.drop.confetti:nth-child(3n)  {background:#f6d87a}
+.drop.confetti:nth-child(3n+1){background:#fff}
+.drop.confetti:nth-child(3n+2){background:var(--crayon)}
+@keyframes rise{0%{transform:translateY(0) rotate(0);opacity:0}
+  12%{opacity:1}
+  100%{transform:translateY(-78vh) rotate(420deg);opacity:0}}
+.slot.pop-off{animation:popoff .26s ease-in forwards}
+@keyframes popoff{to{transform:scale(1.5);opacity:0}}
+/* the letter she is asking for, shown as a thing rather than a sentence */
+.ask.chip{flex:0 0 auto;margin:0 auto;min-width:46px;padding:2px 14px;border-radius:14px;
+  background:var(--card);border:2px solid var(--card-edge);border-bottom-width:5px;
+  font-size:clamp(23px,5.6vw,32px);line-height:1.25;animation:land .32s cubic-bezier(.2,1.5,.4,1)}
+.ask.chip svg{display:block;width:1.05em;height:1.25em;margin:auto;color:var(--calm)}
+.bub.fading{color:transparent;transition:color .28s}
+/* Drawn in 3D (deep.js): the buttons stay exactly where they are, see-through. */
+.deep3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.deep .bub{background:none;box-shadow:none;color:transparent;text-shadow:none}
+.deep .bub.gone{animation:none;opacity:0}
+.deep .bub.hint{animation:hint3d 1.3s ease-in-out}
+@keyframes hint3d{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 0 0 7px rgba(255,255,255,.75),0 0 26px 10px rgba(255,255,255,.6)}}
+.deep .fish,.deep .found{opacity:0!important}
+.ripple{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;
+  border:2.5px solid rgba(255,255,255,.85);pointer-events:none;animation:ripple .6s ease-out forwards}
+@keyframes ripple{to{transform:scale(4.5);opacity:0}}
+.flyer{position:fixed;z-index:60;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-letter);font-weight:800;color:var(--ink);pointer-events:none;
+  transition:transform .6s cubic-bezier(.3,.85,.25,1)}
+#jar{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+.slot{width:clamp(32px,8vw,46px);height:clamp(32px,8vw,46px);border-radius:12px;
+  border:0;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-letter);font-weight:800;font-size:clamp(17px,4.2vw,25px);color:var(--ink)}
+.slot.full{border:2px solid var(--card-edge);border-bottom-width:4px;background:linear-gradient(180deg,#fff,#fbf1dc);box-shadow:0 3px 6px rgba(60,80,100,.18);
+  animation:land .32s cubic-bezier(.2,1.5,.4,1)}
+@keyframes land{0%{transform:scale(.6)}100%{transform:scale(1)}}
+
+/* ---------------- start ---------------- */
+/* The opening. src/open.js draws it in 3D exactly where these stand; without 3D this is what there is */
+#start{position:fixed;inset:0;z-index:30;background:#78bd74 url(../art/meadow.webp) 50% 100%/cover;text-align:center;--d:min(38vw,18.5dvh);overflow:hidden}
+#start h1{position:absolute;left:0;right:0;top:max(7dvh,env(safe-area-inset-top,0px));margin:0;font-family:var(--font-letter);font-weight:800;font-size:min(24vw,14.5dvh);line-height:.92;letter-spacing:.015em;color:#e8503f;-webkit-text-stroke:.10em #fff;paint-order:stroke fill;filter:drop-shadow(0 .05em 0 rgba(40,60,40,.35))}
+#start h1 span{display:block}
+#go{position:absolute;left:50%;top:39dvh;translate:-50% 0;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1dvh;cursor:pointer;font-family:var(--font-letter)}
+#go i{width:var(--d);height:var(--d);border-radius:50%;display:grid;place-items:center;background:#e8503f;box-shadow:inset 0 0 0 calc(var(--d)*.07) #fff,0 calc(var(--d)*.06) 0 #b93527,0 calc(var(--d)*.12) calc(var(--d)*.2) rgba(40,60,40,.35)}
+#go svg{width:58%;height:58%}
+#go b{font-weight:800;font-size:clamp(22px,min(7vw,3.9dvh),42px);line-height:1.1;color:#fff;-webkit-text-stroke:7px #3d5a2c;paint-order:stroke fill;white-space:nowrap}
+#go:active i{transform:scale(.95)}
+.hello{position:absolute;left:0;right:0;bottom:max(5vh,14px);display:flex;justify-content:center;align-items:flex-end;gap:min(4vw,34px);pointer-events:none}
+.hello img{height:min(20vh,34vw,300px);width:auto;transform-origin:50% 96%;animation:hello 4.8s ease-in-out infinite}
+.hello img:nth-child(2){animation-delay:.35s}.hello img:nth-child(3){animation-delay:.7s}
+#start.real{background:#8fd0ee}
+#start.real h1{color:transparent;-webkit-text-stroke:0;filter:none}
+#start.real .hello,#start.real #go svg{display:none}
+#start.real #go{opacity:1!important}
+/* the play sign says it to him; the words are still there for a screen reader */
+#start.real #go b{opacity:0;height:0}
+#start.real #go i{background:none;box-shadow:none;transform:none}
+/* the moment before 3D is there: only the meadow, so nothing is seen twice */
+#start.soon:not(.real) :is(h1,#go,.hello){opacity:0}
+@media (min-aspect-ratio:1/1){#start,#scHome{background-position:50% 38%!important}#start{--d:min(17vw,31dvh)}
+  #start h1{top:max(5dvh,env(safe-area-inset-top,0px));font-size:min(14.6vw,27dvh)}#start h1 span{display:inline}
+  #go{top:37dvh;gap:.5dvh}#go b{font-size:clamp(20px,6.4dvh,44px)}
+  .hello{justify-content:flex-start;padding:0 4vw;gap:1.5vw;bottom:3vh}.hello img{height:min(38vh,20vw,340px)}.hello img:nth-child(2){margin-right:auto}}
+@keyframes hello{0%,72%,100%{transform:none}76%{transform:scale(1.08,.90)}82%{transform:translateY(-13%) scale(.96,1.05)}88%{transform:scale(1.06,.93)}93%{transform:none}}
+
+/* ---------------- grown-ups ---------------- */
+#cog{position:fixed;z-index:20;top:calc(env(safe-area-inset-top,0px) + 9px);
+  right:max(10px,env(safe-area-inset-right,0px));width:36px;height:36px;border-radius:50%;
+  border:0;background:rgba(255,255,255,.6);cursor:pointer;display:flex;align-items:center;
+  justify-content:center;color:var(--ink-soft)}
+#cog:focus-visible{outline:3px solid #2b6ea8;outline-offset:2px}
+#panel,#panel *{touch-action:pan-y}
+#panel input{-webkit-user-select:text;user-select:text}
+#panel{position:fixed;inset:0;z-index:40;background:rgba(40,36,30,.5);display:flex;
+  align-items:flex-end;justify-content:center}
+#panel .sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;
+  padding:20px max(18px,env(safe-area-inset-left,0px));
+  padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow-y:auto}
+#panel h2{font-size:17px;margin:0 0 4px;font-weight:700}
+#panel .sub{font-size:13px;color:var(--ink-soft);margin:0 0 14px;line-height:1.5}
+#panel label{display:block;font-size:13px;font-weight:700;margin:16px 0 6px}
+#panel input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;
+  border:2px solid var(--card-edge);border-radius:10px;background:#fff;color:var(--ink)}
+.letters{display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));gap:6px;margin-top:6px}
+.letters button{font-family:var(--font-letter);font-weight:800;font-size:18px;padding:7px 0;
+  border:2px solid var(--card-edge);background:#fff;color:var(--ink-soft);border-radius:10px;cursor:pointer}
+.letters button[aria-pressed=true]{background:var(--good);border-color:var(--good);color:#fff}
+.letters button.coming{border-style:dashed;border-color:var(--good);color:var(--ink)}
+#ladder{list-style:none;margin:10px 0 0;padding:0;border:2px solid var(--card-edge);border-radius:12px;background:#fff}
+#ladder li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:9px 12px}
+#ladder li+li{border-top:1px solid var(--card-edge)}
+#ladder b{font-size:13.5px} #ladder span{grid-column:1;font-size:12.5px;color:var(--ink-soft);line-height:1.4}
+#ladder div{grid-column:2;grid-row:1/3;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:190px}
+#ladder .none b{color:var(--ink-soft);font-weight:600}
+#ladder i,#order i{font:800 16px/1 var(--font-letter);min-width:26px;padding:6px 5px 4px;border-radius:8px;text-align:center;background:var(--good);color:#fff}
+#order{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#order i{background:#fff;color:var(--ink-soft);font-size:14px;min-width:22px}
+#order i:first-child{color:var(--ink);box-shadow:0 0 0 2px var(--good)}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{flex:1;font:inherit;font-weight:700;font-size:14px;padding:10px;border-radius:10px;
+  border:2px solid var(--card-edge);background:#fff;color:var(--ink-soft);cursor:pointer}
+.ask1{margin:14px 0 0;font-weight:700;font-size:14px}
+.opens{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.opens button{font:inherit;font-weight:700;font-size:14px;padding:10px 12px;border-radius:10px;border:2px solid var(--card-edge);background:#fff;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.row{display:flex;align-items:flex-start;gap:12px;margin-top:16px}
+.row .txt{flex:1;min-width:0}
+.row .txt b{display:block;font-size:13px}
+.row .txt span{font-size:12.5px;color:var(--ink-soft);line-height:1.45}
+.sw{flex:0 0 auto;width:52px;height:30px;border-radius:999px;border:0;background:var(--card-edge);
+  cursor:pointer;position:relative;transition:background .18s ease}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
+  background:#fff;transition:transform .18s ease}
+.sw[aria-pressed=true]{background:var(--good)}
+.sw[aria-pressed=true]::after{transform:translateX(22px)}
+#panel .warn{font-size:12px;color:var(--accent);font-weight:700;margin-top:8px;min-height:1em}
+#panel .tip{margin-top:18px;background:#f4f8f2;border:2px solid #dbe8d6;border-radius:12px;padding:12px 14px}
+#panel .tip b{font-size:13px;display:block;margin-bottom:4px}
+#panel .tip p{margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.5}
+#panel .mini{margin-top:10px;font:inherit;font-weight:700;font-size:13px;color:#fff;
+  background:var(--good);border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
+#panel .done2{margin-top:22px;width:100%;font:inherit;font-weight:700;font-size:16px;color:#fff;
+  background:var(--ink);border:0;border-radius:12px;padding:14px;cursor:pointer}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------------- the fish ----------------
+   He swims in FRONT of the bubbles. Behind them he was usually an orange sliver
+   sticking out from under a letter, with his drop shadow falling across the
+   bubble, which reads as a rendering fault and not as a fish. In front he is
+   always whole. He gives way to letters in fish.js so he is not sitting on one,
+   and he never takes a tap: pointer-events:none means a finger aimed at a
+   bubble always gets the bubble, even through him. */
+.fish{position:absolute;left:0;top:0;width:120px;height:80px;pointer-events:none;
+  z-index:2;will-change:transform;filter:drop-shadow(0 6px 10px rgba(20,70,100,.22))}
+.fish svg{display:block;transform-origin:50% 50%}
+.bub{z-index:1}
+
+/* ---------------- home ----------------
+   Five pictures filling the screen. The names are for whoever is beside him. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#scHome{background:#78bd74 url(../art/meadow.webp) 50% 60%/cover;padding-top:calc(env(safe-area-inset-top,0px) + 54px);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+/* the tiles keep their shape and the grid fits itself to the screen, so the
+   pictures are never cropped: two by two upright with the party at the end, five in a row on its side */
+.menu{--w:min((100vw - 42px)/2,(100dvh - 124px)/3/1.2,300px);flex:1 1 auto;display:grid;gap:14px;
+  grid-template-columns:repeat(2,var(--w));justify-content:center;align-content:center}
+@media (min-aspect-ratio:1/1){.menu{--w:min((100vw - 114px)/5,(100dvh - 90px)/1.2,300px);grid-template-columns:repeat(5,var(--w))}.tile b{font-size:clamp(11px,1.6vw,22px)}}
+@media (max-aspect-ratio:1/1){.tile:last-child{grid-column:1/-1;justify-self:center;width:var(--w)}}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:flex-start;aspect-ratio:5/6;padding:0;cursor:pointer;background:var(--card);
+  border:5px solid var(--card);border-radius:28px;box-shadow:0 7px 0 #dccaa4,0 18px 26px rgba(30,60,30,.30);transition:transform .12s}
+.tile:active{transform:translateY(5px);box-shadow:0 2px 0 #dccaa4,0 8px 12px rgba(30,60,30,.30)}
+/* a window on the game, and somebody from it stood in front, out over the edge of the frame */
+.shot{display:block;position:relative;width:100%;aspect-ratio:1;overflow:hidden;border-radius:23px 23px 8px 8px}
+.shot img{display:block;width:100%;height:100%;transition:transform .25s;transform:scale(1.04)}
+.shot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px rgba(40,50,60,.10),inset 0 8px 14px rgba(20,40,60,.20)}
+.who{position:absolute;left:-4%;bottom:14.5%;width:49%;height:auto;pointer-events:none;transform-origin:50% 96%;filter:drop-shadow(3px 5px 5px rgba(20,30,40,.30));animation:hello 9s ease-in-out infinite;transition:translate .16s}
+.tile:nth-child(2) .who{animation-delay:1.6s}.tile:nth-child(3) .who{animation-delay:3.2s}.tile:nth-child(4) .who{animation-delay:4.8s}.tile:nth-child(5) .who{animation-delay:6.4s}
+.tile[data-game=wash] .who{width:72%;left:-9%;bottom:13%}.tile[data-game=party] .who{width:45%}
+.tile:active .who{translate:0 -7%}.tile:active .shot img{transform:scale(1.10)}
+.tile b{position:absolute;left:0;right:0;bottom:0;height:16%;display:flex;align-items:center;justify-content:center;color:var(--ink);
+  font-family:var(--font-letter);font-weight:800;font-size:clamp(15px,4.2vw,22px);line-height:1.3;white-space:nowrap}
+
+/* The same five buttons once the meadow is drawn (land.js): no cards, each one is the
+   place itself. --x and --y are where its feet are, and the drawing stands it there. */
+#scHome{position:relative}
+#scHome.real{background:#8fd0ee}
+#scHome.real>.menu{opacity:1!important;position:absolute;inset:0;display:block;--w:min(46vw,21.5dvh)}
+#scHome.real .tile{position:absolute;left:calc(var(--x) - var(--w)/2);bottom:calc(100% - var(--y));width:var(--w);height:calc(var(--w)*1.24 + var(--l));aspect-ratio:auto;--l:clamp(20px,3.6dvh,34px);background:none;border:0;border-radius:26px;box-shadow:none;transform:none;transition:none}
+#scHome.real :is(.shot,.who){display:none}
+#scHome.real .tile b{height:var(--l);font-size:clamp(15px,2.5dvh,25px);color:#fff;-webkit-text-stroke:5px #3d5a2c;paint-order:stroke fill;pointer-events:none}
+#scHome.real [data-game=pop]{--x:27%;--y:98%}#scHome.real [data-game=train]{--x:72%;--y:83%}#scHome.real [data-game=wash]{--x:27%;--y:67%}#scHome.real [data-game=peek]{--x:73%;--y:51%}#scHome.real [data-game=party]{--x:32%;--y:36%}
+@media (min-aspect-ratio:1/1){#scHome.real>.menu{--w:min(20vw,40dvh)}
+  #scHome.real .tile{--l:clamp(20px,6dvh,34px)}#scHome.real .tile b{font-size:clamp(15px,4.6dvh,27px)}
+  #scHome.real [data-game=pop]{--x:12%;--y:95%}#scHome.real [data-game=train]{--x:31%;--y:72%}#scHome.real [data-game=wash]{--x:50%;--y:95%}#scHome.real [data-game=peek]{--x:69%;--y:72%}#scHome.real [data-game=party]{--x:88%;--y:95%}}
+/* a tablet on its side is nearly square: three in front and two behind, and all of them bigger */
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:8/5){#scHome.real>.menu{--w:min(28vw,34dvh)}
+  #scHome.real [data-game=pop]{--x:16%;--y:97%}#scHome.real [data-game=train]{--x:32%;--y:55%}#scHome.real [data-game=wash]{--x:50%;--y:97%}#scHome.real [data-game=peek]{--x:68%;--y:55%}#scHome.real [data-game=party]{--x:84%;--y:97%}}
+
+/* ---------------- the path ----------------
+   Two places, or three: big, with room round them, and small names. data-slot says where on the
+   path each one is (0: his favourite, 1: the next thing, back: the one he has just come from).
+   --tx, --ty and --th are the tree at the end: where it stands, and how tall it may get. */
+.tile[hidden],#pal[hidden],#night[hidden]{display:none}
+#pal{position:absolute;padding:0;border:0;background:none;cursor:pointer;left:calc(var(--px) - var(--pw)/2);bottom:calc(100% - var(--py));width:var(--pw);height:calc(var(--pw)*1.3)}
+#scHome{--tx:81%;--ty:29.5%;--th:22%;--px:21%;--py:93%;--pw:min(21vw,12dvh)}
+#scHome.real[data-places="2"]>.menu,#scHome.real[data-places="3"]>.menu{--w:min(56vw,26dvh)}
+#scHome.real[data-places="3"]>.menu{--w:min(47vw,20.5dvh)}
+#scHome.real[data-places] .tile[data-slot]{--l:clamp(18px,2.8dvh,28px)}
+#scHome.real[data-places] .tile[data-slot] b{font-size:clamp(13px,1.95dvh,21px);-webkit-text-stroke-width:4px}
+#scHome.real[data-places="2"] .tile[data-slot="0"]{--x:32%;--y:49%}#scHome.real[data-places="2"] .tile[data-slot="1"]{--x:67%;--y:79.5%}
+#scHome.real[data-places] .tile[data-slot=back]{--w:min(28vw,14dvh);--x:80%;--y:99%}
+#scHome.real[data-places="3"] .tile[data-slot="0"]{--x:28%;--y:47%}#scHome.real[data-places="3"] .tile[data-slot="1"]{--x:71%;--y:70%}#scHome.real[data-places="3"] .tile[data-slot="2"]{--x:62%;--y:98%}
+@media (min-aspect-ratio:1/1){#scHome{--tx:64%;--ty:33%;--th:30%;--px:23%;--py:94%;--pw:min(11vw,23dvh)}
+  #scHome.real[data-places="2"]>.menu{--w:min(27vw,59dvh)}#scHome.real[data-places="3"]>.menu{--w:min(21vw,50dvh)}
+  #scHome.real[data-places="2"] .tile[data-slot="0"]{--x:47%;--y:88%}#scHome.real[data-places="2"] .tile[data-slot="1"]{--x:82%;--y:97%}
+  #scHome.real[data-places] .tile[data-slot=back]{--w:min(14vw,30dvh);--x:8.5%;--y:66%}
+  #scHome.real[data-places="3"] .tile[data-slot="0"]{--x:38%;--y:80%}#scHome.real[data-places="3"] .tile[data-slot="1"]{--x:62%;--y:97%}#scHome.real[data-places="3"] .tile[data-slot="2"]{--x:87%;--y:84%}
+  #scHome[data-places="3"]{--tx:73%;--px:16%}}
+@media (min-aspect-ratio:1/1) and (max-aspect-ratio:8/5){#scHome{--tx:62%;--ty:30%;--th:26%;--px:15%;--py:93%;--pw:min(13vw,17dvh)}
+  #scHome.real[data-places="2"]>.menu{--w:min(32vw,40dvh)}#scHome.real[data-places="3"]>.menu{--w:min(29vw,35dvh)}
+  #scHome.real[data-places="2"] .tile[data-slot="0"]{--x:37%;--y:65%}#scHome.real[data-places="2"] .tile[data-slot="1"]{--x:76%;--y:96%}
+  #scHome.real[data-places] .tile[data-slot=back]{--w:min(16vw,20dvh);--x:42%;--y:98%}
+  #scHome.real[data-places="3"] .tile[data-slot="0"]{--x:30%;--y:58%}#scHome.real[data-places="3"] .tile[data-slot="1"]{--x:46%;--y:98%}#scHome.real[data-places="3"] .tile[data-slot="2"]{--x:82%;--y:84%}
+  #scHome[data-places="3"]{--tx:58%;--px:14%}}
+/* the new one is not there until it pops up */
+#scHome.real .tile.born b{animation:born .3s 1.5s both}@keyframes born{from{opacity:0}}
+/* and as cards, without 3D */
+#scHome:not(.real)[data-places="2"] .menu{--w:min(66vw,(100dvh - 240px)/2/1.2,330px);grid-template-columns:var(--w);gap:16px;align-content:start}
+#scHome:not(.real)[data-places="3"] .menu{--w:min(44vw,(100dvh - 300px)/2/1.2,330px);align-content:start}
+#scHome:not(.real)[data-places] .tile{grid-column:auto}
+#scHome:not(.real)[data-places] .tile.born{animation:pop-in .5s .35s cubic-bezier(.3,1.6,.6,1) both}@keyframes pop-in{from{transform:scale(0)}}
+#scHome:not(.real)[data-places] .tile[data-slot=back]{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(26vw,13dvh);border-width:4px;border-radius:20px}
+#scHome:not(.real)[data-places] .tile[data-slot=back] b{font-size:11px}
+#scHome:not(.real)[data-places] .tile[data-slot=back] .who{display:none}
+#scHome:not(.real) #pal .friend{filter:drop-shadow(0 5px 4px rgba(30,60,30,.3))}
+@media (min-aspect-ratio:1/1){#scHome:not(.real)[data-places] .menu{--w:min(26vw,(100dvh - 96px)/1.2,330px);grid-template-columns:repeat(2,var(--w));gap:4vw;margin-left:26vw;align-content:center}
+  #scHome:not(.real)[data-places="3"] .menu{--w:min(21vw,(100dvh - 96px)/1.2,330px);grid-template-columns:repeat(3,var(--w));gap:2.5vw;margin-left:25vw}
+  #scHome:not(.real)[data-places] .tile[data-slot=back]{right:auto;left:16px;top:20%;bottom:auto;width:min(13vw,26dvh)}#scHome:not(.real){--px:13%}}
+
+/* ---------------- asleep ----------------
+   Everybody under the tree with their eyes shut. Drawn by bedtime() in land.js; without 3D
+   it is the same page with a flat tree and a moon. */
+#night{position:absolute;inset:0;overflow:hidden}
+#night .beds{position:absolute;left:5%;right:5%;bottom:calc(5% + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:2.2dvh 3.4vw}
+.sleeper{padding:0;border:0;background:none;cursor:pointer;width:min(19vw,10.5dvh);height:calc(min(19vw,10.5dvh)*1.3)}
+@media (min-aspect-ratio:1/1){.sleeper{width:min(10vw,20dvh);height:calc(min(10vw,20dvh)*1.3)}#night .beds{flex-wrap:nowrap;gap:2.2vw}}
+#scHome.night:not(.real){background:linear-gradient(#26366f,#6f6aa8 46%,#3f6b52 46.2%,#335a45)}
+#scHome.night .sleeper .shut{stroke:#fff3dc}
+#scHome.night:not(.real) .moon{position:absolute;right:14%;top:9%;width:13vmin;height:13vmin;border-radius:50%;background:#fff6d8;box-shadow:0 0 40px #fff6d899}
+#scHome.night:not(.real) .blossom{position:absolute;left:50%;bottom:36%;width:calc(74vmin*var(--tree,.4));height:calc(84vmin*var(--tree,.4));translate:-50% 0;transition:width 2.2s,height 2.2s;
+  background:radial-gradient(circle at 50% 50%,#ffc4d8 0 5%,#0000 5.5%) 30% 20%/19% 17%,radial-gradient(ellipse 46% 36% at 50% 36%,#5cae50 98%,#0000),linear-gradient(#7a5636,#7a5636) 50% 100%/13% 46% no-repeat;-webkit-mask:radial-gradient(ellipse 46% 36% at 50% 36%,#000 98%,#0000),linear-gradient(#000,#000) 50% 100%/13% 46% no-repeat;mask:radial-gradient(ellipse 46% 36% at 50% 36%,#000 98%,#0000),linear-gradient(#000,#000) 50% 100%/13% 46% no-repeat}
+
+.iris{position:fixed;z-index:31;width:0;height:0;border-radius:50%;translate:-50% -50%;pointer-events:none;box-shadow:0 0 0 200vmax #7cc561;animation:iris .5s cubic-bezier(.5,0,.9,.5) forwards}
+/* and the same circle closing first, on the way out of the opening */
+.iris.shut{animation:iris .24s cubic-bezier(.1,.5,.5,1) reverse forwards}
+@keyframes iris{0%{width:0;height:0}100%{width:240vmax;height:240vmax}}
+
+/* ---------------- letters with eyes, and pictures ---------------- */
+.friend{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 92%;font-family:var(--font-letter);font-weight:800}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+.pupil{transition:transform .15s}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+.shut{display:none}.asleep .shut{display:block}.asleep .eyes{display:none}
+/* its costume: on while she says the word, and then it is the plain letter again */
+.suit,.feet,.eyes{transition:opacity .35s}
+.friend:not(.dressed) .suit{opacity:0}
+.dressed.faced .eyes,.dressed.barefoot .feet{opacity:0}
+.pic{display:flex;align-items:center;justify-content:center;line-height:1;transform-origin:50% 90%}
+.pic svg{width:1em;height:1em;display:block}
+
+.world{flex:1 1 auto;min-height:0;position:relative;overflow:hidden;border-radius:24px;touch-action:none;
+  margin-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.world>i{position:absolute;display:block;pointer-events:none}
+.world button{border:0;background:none;padding:0;cursor:pointer}
+
+/* ---------------- the train ---------------- */
+/* Five places for the tunnel to come out in. Only the colours change. */
+#train{--s1:#a9d9f0;--s2:#e4f4fb;--far:var(--s2);--sun:#ffe08a;--h1:#9ed08c;--h2:#8bc67c;--g1:#78bd74;--g2:#56a053;--t1:#5fa95b;--t2:#7cc06f;--f1:#fff;--f2:#ffc2d6;
+  background:linear-gradient(var(--s1),var(--s2) 40%,var(--far) 40%)}
+#train[data-place=seaside]{--s1:#8fd3f2;--s2:#d8f1fa;--far:#57b3d6;--h1:transparent;--h2:transparent;--g1:#f5dfa6;--g2:#e6c57d;--t1:#ef7f5a;--t2:#f6c94f;--f1:#fffaf0;--f2:#f2a07b}
+#train[data-place=autumn]{--s1:#b9dcec;--s2:#fbeed3;--h1:#e8bf6d;--h2:#dba653;--g1:#cfae55;--g2:#b18d3c;--t1:#e0713a;--t2:#efa03c;--f1:#ffe9b0;--f2:#d9622f}
+#train[data-place=night]{--s1:#3b5599;--s2:#92a9de;--sun:#fff6d6;--h1:#5a7fb0;--h2:#4c70a3;--g1:#4a8a72;--g2:#36705c;--t1:#356e63;--t2:#3f7f70;--f1:#dff0ff;--f2:#c9b8f2}
+#train[data-place=snow]{--s1:#bcd9ea;--s2:#f3f9fc;--h1:#dcebf4;--h2:#cbdfeb;--g1:#fbfeff;--g2:#d9e8f1;--t1:#8dbfb1;--t2:#a9d1c5;--f1:#d5e7f1;--f2:#c3dcea}
+#train .stars{inset:0 0 50%;opacity:0;background:radial-gradient(circle,#fff 0 2px,transparent 2.5px) 14px 10px/88px 74px,radial-gradient(circle,#fff6d6 0 3px,transparent 3.5px) 50px 40px/142px 110px}
+#train[data-place=night] .stars{opacity:.9}
+#train .flakes{inset:-120px 0 0;display:none;background:radial-gradient(circle,#fff 0 4px,transparent 4.5px) 10px 20px/92px 120px,radial-gradient(circle,#fff 0 3px,transparent 3.5px) 60px 70px/130px 120px;animation:flakes 5s linear infinite}
+#train[data-place=snow] .flakes{display:block}
+@keyframes flakes{to{transform:translateY(120px)}}
+#train .sunny{width:92px;height:92px;border-radius:50%;background:var(--sun);right:7%;top:5%;box-shadow:0 0 0 14px color-mix(in srgb,var(--sun) 35%,transparent)}
+#train .cloud{width:104px;height:30px;border-radius:30px;background:#fff;opacity:.9;animation:drift 26s ease-in-out infinite alternate}
+#train .cloud::before{content:"";position:absolute;width:48px;height:48px;border-radius:50%;background:#fff;left:24px;top:-22px}
+#train .sunny,#train .cloud{pointer-events:auto;cursor:pointer}
+#train .c1{left:8%;top:12%}#train .c2{left:42%;top:21%;scale:.7;animation-duration:34s}
+@keyframes drift{to{transform:translateX(90px)}}
+/* the layers that go by. Each moves exactly one repeat, so the loop has no seam */
+#train .hills{left:0;width:calc(100% + 620px);top:32%;height:42%;animation:go-hills 10s linear infinite paused;
+  background:radial-gradient(ellipse 50% 72% at 50% 100%,var(--h2) 99%,transparent) 310px 0/620px 100% repeat-x,radial-gradient(ellipse 52% 100% at 50% 100%,var(--h1) 99%,transparent) 0 0/620px 100% repeat-x}
+@keyframes go-hills{to{transform:translateX(-620px)}}
+#train .trees{left:0;width:calc(100% + 420px);top:calc(52% - 74px);height:74px;animation:go-trees 2.8s linear infinite paused;background:
+  radial-gradient(circle at 70px 30px,var(--t1) 0 27px,transparent 28px) 0 0/420px 100% repeat-x,radial-gradient(circle at 285px 40px,var(--t2) 0 21px,transparent 22px) 0 0/420px 100% repeat-x,
+  linear-gradient(90deg,transparent 66px,#8d6b45 66px 74px,transparent 74px 282px,#8d6b45 282px 289px,transparent 289px) 0 100%/420px 30px repeat-x}
+@keyframes go-trees{to{transform:translateX(-420px)}}
+#train .grass{left:0;width:calc(100% + 240px);top:52%;bottom:0;animation:go-grass 1s linear infinite paused;
+  background:radial-gradient(circle,#fff6c9 0 3px,var(--f1) 3.5px 7px,transparent 7.5px) 22px 26px/240px 176px,
+  radial-gradient(circle,#fff6c9 0 2px,var(--f2) 2.5px 6px,transparent 6.5px) 120px 96px/240px 214px,linear-gradient(var(--g1),var(--g2))}
+@keyframes go-grass{to{transform:translateX(-240px)}}
+#train .rails{left:0;width:calc(100% + 30px);top:calc(52% - 2px);height:16px;border-top:6px solid #6b5a45;animation:go-rails .125s linear infinite paused;
+  background:repeating-linear-gradient(90deg,#8d6b45 0 12px,transparent 12px 30px)}
+@keyframes go-rails{to{transform:translateX(-30px)}}
+#train .tunnel{left:0;top:-4%;bottom:0;z-index:5;pointer-events:auto;background:
+  radial-gradient(circle,#fff6c9 0 3px,#fff 3.5px 8px,transparent 8.5px) 40px 30px/170px 150px,radial-gradient(circle,#b4dc9f 0 26px,transparent 27px) 90px 70px/210px 190px,linear-gradient(#93c981,#66a75f)}
+#train .tunnel::before,#train .tunnel::after{content:"";position:absolute;left:0;top:calc(54.5% - var(--door));width:26px;height:var(--door);border-radius:8px 8px 0 0;
+  background:repeating-linear-gradient(#c4bbaa 0 20px,#a89e8c 20px 23px)}
+#train .tunnel::after{left:auto;right:0}
+#train.real .tunnel{pointer-events:none}
+#train.real{background:none}#train.real.dim{background:#2b1c13}      /* what the picture fades to, going in and coming out. Only then: it used to show as a dark thread round the corners */
+#train .flower{width:46px;height:46px;margin:-23px 0 0 -23px;z-index:1;animation:popin .45s cubic-bezier(.3,1.7,.5,1)}
+#train .balloon{width:58px;height:87px;margin:-40px 0 0 -29px;z-index:1;pointer-events:auto;cursor:pointer;animation:upaway 5.6s ease-in forwards}
+#train .flower svg,#train .balloon svg{display:block;width:100%}
+@keyframes upaway{0%{transform:scale(0)}8%{transform:scale(1.1)}12%{transform:none}50%{transform:translate(18px,-20vh)}100%{transform:translate(-10px,-85vh)}}
+/* Drawn for real (stage.js): everything stays where it is, see-through, so a finger
+   lands on exactly what he sees. */
+.real3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;border-radius:inherit}
+.real>:not(.real3d){opacity:0!important}
+#train.real>:is(.hills,.trees,.grass,.rails,.stars,.flakes){display:none}
+.train{position:absolute;display:flex;align-items:flex-end;z-index:2;will-change:transform}
+.wagon,.engine{position:relative;flex:0 0 auto;display:block}
+.wagon>svg,.engine>svg{display:block;width:100%;overflow:visible;font-family:var(--font-letter);font-weight:800}
+.seat{position:absolute;left:8%;bottom:88%;display:block}
+.wagon.wanted>svg{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 9px #ffe27a)}
+.wheel{transform-box:fill-box;transform-origin:center}
+.rolling .wheel{animation:turn .7s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.engine{transform-origin:50% 100%}
+.engine.go{animation:eager .7s ease-in-out infinite}
+@keyframes eager{0%,100%{transform:scale(1)}50%{transform:scale(1.09) rotate(-2deg)}}
+.waiting{position:absolute;z-index:3;animation:hopin .5s cubic-bezier(.3,1.5,.5,1) backwards}
+/* the one she is asking for, once he needs showing */
+.waiting.called::before{content:"";position:absolute;inset:-16% -22%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,240,150,.95) 45%,rgba(255,232,120,0))}
+.waiting.called .friend{position:relative;animation:called 1.5s ease-out infinite}
+@keyframes called{0%,40%,100%{transform:none}8%{transform:scale(1.12,.86)}20%{transform:translateY(-22%) scale(.94,1.1)}32%{transform:scale(1.08,.9)}}
+@keyframes hopin{from{transform:translateY(60%) scale(.3);opacity:0}}
+.world>.puff{border-radius:50%;background:#fff;z-index:4;animation:puff 1.3s ease-out forwards}
+@keyframes puff{from{transform:scale(.4);opacity:.95}to{transform:translate(-40px,-90px) scale(1.7);opacity:0}}
+
+/* ---------------- bath time ---------------- */
+#wash{background:linear-gradient(#b5e2df 2px,transparent 2px) 0 0/64px 64px,linear-gradient(90deg,#b5e2df 2px,transparent 2px) 0 0/64px 64px,#d3f0ee}
+#wash .water{left:0;right:0;bottom:0;height:15%;background:linear-gradient(#8fd0e8,#5fafd2);border-top:6px solid #fff}
+.shower{position:absolute;top:0;left:50%;width:84px;margin-left:-42px;transform:translateY(-34px);transition:transform .3s}
+.shower.on{transform:none}
+.spot{position:absolute;z-index:1}
+.spot canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.spot.clean canvas{opacity:0;transition:opacity .5s}
+.spot.clean .friend{animation:dance .62s ease-in-out .5s 4}
+@keyframes dance{0%,100%{transform:rotate(-7deg)}25%{transform:translateY(-7%) scale(.97,1.05)}50%{transform:rotate(7deg)}75%{transform:translateY(-7%) scale(.97,1.05)}}
+.spot .pic{position:absolute;right:-6%;top:-6%;font-size:clamp(70px,24vmin,150px);animation:popin .45s cubic-bezier(.3,1.7,.5,1)}
+@media (min-aspect-ratio:1/1){.spot .pic{right:auto;left:98%;top:18%}}
+@keyframes popin{from{transform:scale(0) rotate(-40deg)}}
+.line{position:absolute;inset:0;pointer-events:none}
+.rope{position:absolute;left:-4%;right:-4%;top:-16px;height:34px;border-bottom:4px solid #c9a06a;border-radius:50%}
+
+/* ---------------- the birthday party ----------------
+   The flat version. Drawn for real it is cake.js, over the same buttons. */
+#party{--table:64%;background:repeating-linear-gradient(90deg,#ffe6c4 0 34px,#fbdcb4 34px 68px)}
+#party .bunting{left:-2%;right:-2%;top:0;height:38px;background:
+  conic-gradient(from -28deg at 50% 86%,#ef5d6c 0 56deg,transparent 56deg) 0 4px/190px 40px,conic-gradient(from -28deg at 50% 86%,#ffd23f 0 56deg,transparent 56deg) 38px 7px/190px 40px,
+  conic-gradient(from -28deg at 50% 86%,#4aa3df 0 56deg,transparent 56deg) 76px 9px/190px 40px,conic-gradient(from -28deg at 50% 86%,#5dbb63 0 56deg,transparent 56deg) 114px 7px/190px 40px,conic-gradient(from -28deg at 50% 86%,#a56de2 0 56deg,transparent 56deg) 152px 4px/190px 40px;
+  background-repeat:repeat-x}
+#party .table{left:0;right:0;top:var(--table);bottom:0;border-top:7px solid #fff;background:radial-gradient(circle,#cdeaf4 0 7px,transparent 7.5px) 0 0/44px 44px,radial-gradient(circle,#cdeaf4 0 7px,transparent 7.5px) 22px 22px/44px 44px,#a9d8ea}
+#party .cake{position:absolute;z-index:2;overflow:visible}
+.cake>i{position:absolute;display:block;pointer-events:none}
+.cake .stand{left:-5%;right:-5%;top:100%;height:var(--stand);margin-top:-3px;background:#fff;border-radius:10px 10px 50% 50%/10px 10px 100% 100%;box-shadow:inset 0 -8px 0 #dbe6ee,0 8px 0 rgba(60,110,130,.16)}
+.cake .layer{left:0;right:0;bottom:calc(var(--n)*var(--lh));height:var(--lh);border-radius:12px;border-bottom:5px solid #fff6e4;box-shadow:inset 0 6px 0 rgba(255,255,255,.30),inset -14px 0 0 rgba(90,40,30,.10);transform-origin:50% 100%}
+:is(.layer,.blob,.slice)[data-f=berry]{background:#f58bb0}:is(.layer,.blob,.slice)[data-f=cocoa]{background:#8d5b3b}:is(.layer,.blob,.slice)[data-f=lemon]{background:#ffd75a}:is(.layer,.blob,.slice)[data-f=blue]{background:#7fb6ee}
+.cake::after{content:"";position:absolute;left:-1.5%;right:-1.5%;top:-7px;height:calc(var(--lh)*.95);opacity:0;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(120,80,60,.16));
+  background:radial-gradient(circle at 50% 0,#fff8ea 0 69%,transparent 71%) 0 40%/12.5% 74% repeat-x,linear-gradient(#fff8ea,#fff8ea) 0 0/100% 46% no-repeat;border-radius:16px 16px 0 0;transition:opacity .3s}
+.cake.iced::after{opacity:1}
+.cake .sprinkle{width:15px;height:6px;margin:-3px 0 0 -7px;border-radius:3px;z-index:2}
+:is(.sprinkle,.scrap)[data-c="0"],.float[data-c="0"]>i{--c:#ef5d6c}:is(.sprinkle,.scrap)[data-c="1"],.float[data-c="1"]>i{--c:#ffd23f}:is(.sprinkle,.scrap)[data-c="2"],.float[data-c="2"]>i{--c:#4aa3df}
+:is(.sprinkle,.scrap)[data-c="3"],.float[data-c="3"]>i{--c:#5dbb63}:is(.sprinkle,.scrap)[data-c="4"],.float[data-c="4"]>i{--c:#a56de2}
+.sprinkle,.scrap{background:var(--c)}
+/* a slice taken out for each of them, from the right */
+.cake[data-eaten]>:is(.layer,.sprinkle),.cake[data-eaten]::after{clip-path:none}
+.cake[data-eaten] .layer,.cake[data-eaten]::after{clip-path:inset(-10px calc(var(--eaten)*20%) -10px -10px)}
+.cake[data-eaten] .sprinkle{display:none}
+.bowl{position:absolute;z-index:3;animation:hopin .5s cubic-bezier(.3,1.5,.5,1) backwards}
+.bowl::before{content:"";position:absolute;left:0;right:0;top:22%;bottom:4%;border-radius:12px 12px 50% 50%/12px 12px 100% 100%;background:#fff;box-shadow:inset 0 -9px 0 #dfe8ee,0 7px 0 rgba(60,110,130,.16)}
+.bowl>i{position:absolute;left:6%;right:6%;top:8%;height:30%;border-radius:50%;box-shadow:inset 0 6px 0 rgba(255,255,255,.28)}
+.bowl[data-f=berry]>i{background:#f58bb0}.bowl[data-f=cocoa]>i{background:#8d5b3b}.bowl[data-f=lemon]>i{background:#ffd75a}.bowl[data-f=blue]>i{background:#7fb6ee}
+.world>.blob{z-index:4;border-radius:50%;box-shadow:inset 0 10px 0 rgba(255,255,255,.28)}
+.cand{position:absolute;z-index:4;isolation:isolate}
+.cand.pick{animation:hopin .5s cubic-bezier(.3,1.5,.5,1) backwards}
+.cand>i{position:absolute;display:none;pointer-events:none}
+.cand.on .stick{display:block;z-index:-1;left:45.5%;width:9%;top:-4%;height:74%;border-radius:4px;background:repeating-linear-gradient(-35deg,#fff 0 6px,#ef6f8a 6px 12px)}
+.cand.lit .flame{display:block;left:39%;width:22%;height:26%;top:-29%;border-radius:50% 50% 50% 50%/72% 72% 30% 30%;background:radial-gradient(circle at 50% 78%,#fff3bf 0 26%,#ffc83d 27% 52%,#ff9a2e 53%);transform-origin:50% 100%;animation:flicker .5s ease-in-out infinite alternate}
+@keyframes flicker{from{transform:scale(.94,1.05) rotate(-3deg)}to{transform:scale(1.05,.95) rotate(3deg)}}
+.cand.hint .friend{animation:dance .62s ease-in-out 2}
+.cand.guest::before{content:"";position:absolute;z-index:1;left:33%;width:34%;top:-12%;height:27%;clip-path:polygon(50% 0,100% 100%,0 100%);background:repeating-linear-gradient(-30deg,#ffd23f 0 7px,#ef5d6c 7px 14px)}
+#party .away{pointer-events:none;opacity:0;transform:scale(.4);transition:opacity .36s,transform .36s}
+#party .slice{z-index:5;clip-path:polygon(0 12%,100% 0,100% 88%,0 100%);border-radius:8px;box-shadow:inset 0 10px 0 #fff8ea}
+#party .treat,#train .treat{position:absolute;pointer-events:none;z-index:6;line-height:1;display:flex;align-items:center;justify-content:center;animation:popin .45s cubic-bezier(.3,1.7,.5,1)}
+.treat svg{width:1em;height:1em;display:block}
+.float{position:absolute}
+.float>i{display:block;height:82%;border-radius:50% 50% 50% 50%/46% 46% 54% 54%;background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.75) 0 9%,transparent 10%),var(--c);animation:float 4s ease-in-out infinite}
+.float::after{content:"";position:absolute;left:50%;top:82%;width:2px;height:46%;background:rgba(255,255,255,.9)}
+#party .scrap{z-index:5;width:12px;height:12px;border-radius:3px;animation:scrap .5s ease-out forwards}
+@keyframes scrap{to{transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.3);opacity:0}}
+/* the lights go down; the letters and their flames stay bright */
+#party::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(circle at 50% 40%,rgba(38,24,60,.18) 0 18%,rgba(38,24,60,.72) 62%)}
+#party.dusk::after{opacity:1}
+#party.real::after{display:none}
+#party.real .away{transform:scale(0)}
+#party.dusk .cand{z-index:3}
+
+/* ---------- a new letter arrives in a parcel ---------- */
+#arrive{--p:min(56vw,38vh,300px);background:radial-gradient(circle at 50% 46%,#fff8df 0 18%,#fdeebb 46%,#f8dd93 100%)}
+#arrive .parcel{position:absolute;left:50%;bottom:7%;width:var(--p);margin-left:calc(var(--p)/-2);z-index:2}
+.parcel svg{display:block;width:100%;overflow:visible;transform-origin:50% 100%}
+.parcel .lid{transform-box:fill-box;transform-origin:100% 100%;transition:transform .5s ease-out,opacity .5s ease-in}
+/* right off and gone: hanging behind the letter it spoiled the letter's shape */
+.parcel.open .lid{transform:translate(70%,-260%) rotate(75deg);opacity:0}
+/* in front of the box, standing on its edge, so no part of the letter is hidden */
+#arrive .newcomer{position:absolute;left:50%;bottom:calc(7% + var(--p)*.56);width:calc(var(--p)*1.05);margin-left:calc(var(--p)*-.525);z-index:3;transform-origin:50% 100%}
+/* a little one: its big one stands beside the parcel, and there is room for both */
+#arrive.two{--p:min(43vw,34vh,280px)}#arrive.two .parcel,#arrive.two .newcomer{left:66%}#arrive.two .newcomer{bottom:calc(7% + var(--p)*.6)}#arrive.two .newcomer.tail{bottom:calc(7% + var(--p)*.55)}
+#arrive .mum{position:absolute;left:calc(66% - var(--p)*1.47);bottom:7%;width:calc(var(--p)*1.05);z-index:1}
+#arrive .pic{position:absolute;z-index:4;right:7%;top:9%;font-size:calc(var(--p)*.46);animation:popin .55s cubic-bezier(.3,1.7,.5,1)}
+@media (min-aspect-ratio:1/1){#arrive{--p:min(30vw,42vh,320px)}#arrive.two{--p:min(26vw,42vh,300px)}#arrive.two .parcel,#arrive.two .newcomer{left:56%}#arrive .mum{left:calc(56% - var(--p)*1.62)}#arrive .pic{right:auto;left:calc(50% + var(--p)*.72);top:22%}}
+
+.world .pegged{position:absolute;pointer-events:auto;transform-origin:50% 0;animation:swing 3.2s ease-in-out infinite}
+.pegged::before{content:"";position:absolute;z-index:1;left:50%;top:9%;width:9px;height:18%;margin-left:-4px;border-radius:3px;background:#e08a2e}
+@keyframes swing{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+.duck{position:absolute;z-index:2;left:5%;bottom:5%;width:clamp(64px,19vmin,120px);animation:float 3s ease-in-out infinite}
+.duck svg{display:block;width:100%}
+@keyframes float{50%{transform:translateY(8px) rotate(-4deg)}}
+.sponge{position:absolute;z-index:4;left:0;top:0;width:clamp(84px,24vmin,140px);pointer-events:none;filter:drop-shadow(0 5px 6px rgba(40,90,110,.25))}
+.sponge svg{display:block;width:100%}
+.sponge.demo{animation:rubbing 2.4s ease-in-out}
+@keyframes rubbing{20%{transform:translate(calc(var(--x) - var(--d)),var(--y)) translate(-50%,-50%)}40%{transform:translate(calc(var(--x) + var(--d)),var(--y)) translate(-50%,-50%)}
+  60%{transform:translate(calc(var(--x) - var(--d)),var(--y)) translate(-50%,-50%)}80%{transform:translate(calc(var(--x) + var(--d)),var(--y)) translate(-50%,-50%)}}
+.world>.suds{z-index:3;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 22%,rgba(255,255,255,.78) 60%,rgba(190,230,240,.9));animation:suds 1s ease-out forwards}
+@keyframes suds{from{transform:scale(.3)}30%{transform:scale(1)}to{transform:translateY(-34px) scale(.8);opacity:0}}
+.world>.rain{z-index:3;width:7px;height:20px;border-radius:5px;background:#6fb9d8;animation:rainy .7s ease-in both}
+@keyframes rainy{from{opacity:0}15%{opacity:1}to{transform:translateY(var(--fall,72vh));opacity:.4}}
+
+/* ---------------- who's hiding ---------------- */
+#peek{position:relative;flex:1 1 auto;min-height:0;width:100%;margin:0 auto calc(14px + env(safe-area-inset-bottom,0px));display:grid;
+  grid-template:repeat(3,1fr)/repeat(2,1fr);gap:14px;padding:16px;border-radius:24px;background:#f6d9a8;border-bottom:14px solid #d9b27a}
+@media (min-aspect-ratio:1/1){#peek{grid-template:repeat(2,1fr)/repeat(3,1fr)}}
+.door{position:relative;min-width:0;min-height:0;border:0;padding:0;background:none;cursor:pointer;perspective:2600px}
+.door .back,.door .leaf{position:absolute;inset:0;border-radius:44px 44px 14px 14px}
+.door .back{container-type:size;display:flex;align-items:center;justify-content:center;gap:4cqw;background:var(--card);border:5px solid var(--card-edge);overflow:hidden}
+.door .friend{position:absolute;width:min(82cqw,68cqh);height:auto;top:6cqh;left:calc(43cqw - min(41cqw,34cqh) - min(9cqw,14cqh))}
+.door .pic{position:absolute;right:4cqw;bottom:5cqh;font-size:min(45cqw,50cqh)}
+@container (min-aspect-ratio:11/10){.door .friend{left:8cqw}.door .pic{right:9cqw;bottom:14cqh}}
+/* the picture is inside the letter, so it has the doorway to itself */
+.door .friend:only-child{width:min(78cqw,66cqh);top:8cqh;left:calc(52cqw - min(39cqw,33cqh))}
+.door .leaf{background:var(--wood);border:5px solid var(--wood-deep);transform-origin:0 50%;transition:transform .5s cubic-bezier(.3,1.2,.5,1)}
+.door .pane{position:absolute;inset:12% 14% 52%;border-radius:30px 30px 8px 8px;background:rgba(255,255,255,.28)}
+.door .knob{position:absolute;right:9%;top:56%;width:20px;height:20px;border-radius:50%;background:#ffe08a;box-shadow:0 2px 3px rgba(0,0,0,.25)}
+.door[data-hue="1"] .leaf{background:var(--meadow);border-color:var(--meadow-deep)}
+.door[data-hue="2"] .leaf{background:var(--calm);border-color:#2d6485}
+.door[data-hue="3"] .leaf{background:var(--crayon);border-color:#b85f32}
+.door.open .leaf{transform:rotateY(-86deg);pointer-events:none}
+.door.knock{animation:knock .6s}
+@keyframes knock{0%,100%{transform:none}20%,60%{transform:rotate(-2.5deg) scale(1.03)}40%,80%{transform:rotate(2.5deg) scale(1.03)}}
+.tile:focus-visible,.door:focus-visible,.world button:focus-visible{outline:4px solid #2b6ea8;outline-offset:3px}
+
+#hold{position:fixed;z-index:21;right:10px;top:calc(env(safe-area-inset-top,0px) + 52px);padding:8px 13px;border-radius:12px;
+  background:var(--ink);color:#fff;font-weight:700;font-size:14px}
+#cog.holding{transform:scale(1.25);transition:transform .8s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
