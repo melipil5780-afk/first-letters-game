@@ -225,7 +225,8 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
-    for(const k of await caches.keys()) if(k !== CACHE) await caches.delete(k);
+    /* only this game's own old copies: another game at the same address keeps its own there too */
+    for(const k of await caches.keys()) if(k.startsWith("first-letters-") && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });
