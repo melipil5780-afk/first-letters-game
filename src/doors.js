@@ -4,7 +4,10 @@
  */
 import { M, chain, shape, rgb, mix, clamp } from "./stage.js";
 
-const PAINT = ["#bd8145", "#5aa855", "#3b86b8", "#ee7d49"], TRIM = rgb("#fff8ea"), BRASS = rgb("#f6c945"), ROOM = ["#ffe6b8", "#fbd9e2", "#dceefa", "#e2f3d6"];
+/* the doors, the wall round them, and what is painted on them: one for each look (change.js) */
+const PAINTS = [["#bd8145", "#5aa855", "#3b86b8", "#ee7d49"], ["#3b86b8", "#ee7d49", "#8a68c4", "#5aa855"], ["#e0668a", "#35a39a", "#e9a92f", "#7a68c9"]];
+const WALLS = ["#f7cf8d", "#a5d8bb", "#a3cdea", "#f3bcc4"];
+const TRIM = rgb("#fff8ea"), BRASS = rgb("#f6c945"), ROOM = ["#ffe6b8", "#fbd9e2", "#dceefa", "#e2f3d6"];
 
 /* the outline of a doorway: round at the top, w wide and h high, its foot at y 0 */
 export function outline(w, h, r, inn = 0, n = 9){
@@ -62,8 +65,8 @@ export function hallway(world){
       st.room = 1; st.sky = [[.95, .82, .60], [.98, .88, .68], [1, 1, 1]]; st.orb = [W * .4, H * .3, 0, 0]; st.fog = [1, 1, 1, 0];
       st.sun = [-.34, -.52, -.78]; st.sunC = [.90, .84, .72]; st.skyC = [.60, .60, .62]; st.gndC = [.52, .48, .42]; st.unit = Math.min(w, h) * .8; st.soft = 1.6;
       st.look = { c: [W / 2, H / 2, w * .2], w: W * .72, h: H * .74, d: st.F * 1.6 };
-      const wall = o => ({ kind: 8, gloss: .03, ...o });
-      st.put(st.mesh("door-wall"), M.at(0, 0, 0), rgb("#f7cf8d"), wall({ cast: true }));
+      const look = world.dataset.doors | 0, mark = world.dataset.step | 0, PAINT = PAINTS[look], wall = o => ({ kind: 8, gloss: .03, ...o });
+      st.put(st.mesh("door-wall"), M.at(0, 0, 0), rgb(WALLS[world.dataset.wall | 0]), wall({ cast: true }));
       put("block", M.at(st.cx, H * 1.0, -w * .03, W * 1.6, 22, w * .10), rgb("#c98f52"), { gloss: .3 });
 
       doors.forEach((el, i) => {
@@ -93,8 +96,11 @@ export function hallway(world){
 
         /* hung on the side nearer the edge of the screen, so an open door never stands in front of a letter */
         const right = x > W * .5 + w * .3, side = right ? -1 : 1, middle = Math.abs(x - W / 2) < w * .3, turn = (middle ? 1.47 : 1.85) * a.a + rattle, t = chain(M.at(x - side * w / 2, foot, -w * .012), M.ry(side * turn), M.at(0, 0, 0, side, 1, 1));
-        const kn = Math.min(w * .052, h * .046), c = rgb(PAINT[col]), wood = col === 0 ? { kind: 3, a: 0, b: 1.6 / w, gloss: .25 } : { gloss: .45 };
+        const kn = Math.min(w * .052, h * .046), c = rgb(PAINT[col]), wood = col === 0 && !look ? { kind: 3, a: 0, b: 1.6 / w, gloss: .25 } : { gloss: .45 };
         st.put(st.mesh("door-leaf"), t, c, wood); st.put(st.mesh("door-sash"), t, mix(c, [1, 1, 1], .30), { ...wood, kind: 0 }); st.put(st.mesh("door-glass"), chain(t, M.at(0, 0, 0, 1, 1, 1.22)), mix(c, [1, 1, .94], .80), { gloss: .9, glow: .12 }); st.put(st.mesh("door-panel"), t, mix(c, [1, 1, 1], .12), wood);
+        /* on the panel: nothing, a flower, or a row of spots */
+        if(mark){ const cy = -h * .09 - h * .135, z = -w * .055, q = Math.min(w * .062, h * .042), light = mix(c, [1, 1, .94], .82), D = (x, y, k, col) => put("ball", chain(t, M.at(w / 2 + x, cy + y, z, k, k, w * .022)), col, { gloss: .5, cast: false });
+          if(mark === 1){ for(let i = 0; i < 6; i++) D(Math.cos(i * 1.0472) * q * 1.12, Math.sin(i * 1.0472) * q * 1.12, q * .66, light); D(0, 0, q * .62, BRASS); } else for(const x of [-1, 0, 1]) D(x * w * .19, 0, q * .92, x ? light : BRASS); }
         for(const e of [-1, 1]){ put("ball", chain(t, M.at(w * .885, -h * .42, e * (w * .04 + kn * .9), kn)), BRASS, { gloss: .9 }); put("ball", chain(t, M.at(w * .885, -h * .42, e * w * .042, kn * .9, kn * .9, kn * .4)), BRASS, { gloss: .8 }); }
         for(const y of [.22, .74]) put("soft", chain(t, M.at(w * .03, -h * y, -w * .036, Math.min(w * .05, h * .06), h * .085, w * .035)), BRASS, { gloss: .8 });
       });

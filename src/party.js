@@ -20,6 +20,7 @@ import { friend, jiggle, picture, suitFor, wordFor, HUES, listening } from "./ar
 import { tellWhile } from "./tell.js";
 import { real } from "./stage.js";
 import { birthday } from "./cake.js";
+import { funny, play } from "./silly.js";
 
 const CANDLES = 5, LAYERS = 3;
 const PLACE = [2, 1, 3, 0, 4];                       /* the first one goes in the middle */
@@ -288,6 +289,8 @@ export function makeParty(app){
       jiggle(f, app.reduced);                        /* it is this one she is talking about */
       await tellWhile(tells.waiting, f, b.ch, { word: app.state.sayWord, here: () => here(me), onWord: () => { if(!suitFor(b.ch)) treat(b); } });
       if(!here(me) || phase !== "slice" || tells.waiting()) return;
+      await play(f, funny(), app.reduced);              /* the hiccups, from all that cake */
+      if(!here(me) || phase !== "slice" || tells.waiting()) return;
       if(fed < on.length) idle(() => { const x = on.find(x => !x.classList.contains("fed")); if(x) jiggle(x.querySelector(".friend"), app.reduced); }, 3000);
       else finale();
     }, b);
@@ -372,7 +375,7 @@ export function makeParty(app){
   let down = () => {};
 
   return {
-    enter(){ life++; cakes = 0; app.show("party"); bake(); down(); down = real(app, "party", world, solid); },
+    enter(){ life++; cakes = 0; app.show("party"); app.wear("party", world); bake(); down(); down = real(app, "party", world, solid); },
     freeze(){ V.hush(); clearTimeout(askT); clearTimeout(idleT); },
     thaw(){ if(phase === "candles"){ unanswered = 0; soon(1200); } else if(again) again(); },
     leave(){ down(); life++; phase = ""; clear(); fingers.clear(); world.classList.remove("dusk"); }

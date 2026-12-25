@@ -28,6 +28,7 @@ import { makeAsk } from "./ask.js";
 import { friend, jiggle, picture, suitFor, wordFor, HUES } from "./art.js";
 import { real } from "./stage.js";
 import { railway } from "./rail.js";
+import { funny, play } from "./silly.js";
 
 /* where the tunnel comes out. The colours are in style.css */
 const PLACES = ["meadow", "seaside", "autumn", "night", "snow"];
@@ -250,6 +251,7 @@ export function makeTrain(app){
     for(const x of crowd) x.el.classList.remove("called");
     f.el.style.pointerEvents = "none";
     if(real){ s.round++; last = target; }
+    const joke = real && !spelling ? funny(q.how) : "";
     target = null;
     app.save();
     for(const w of wagons) w.el.classList.remove("wanted");
@@ -269,8 +271,9 @@ export function makeTrain(app){
     if(due) showWord(w);
     S.clunk();
     jiggle(w.el, app.reduced);
-    if(lastOne){ await spoken; if(me === life) ready(); }
-    else { await spoken; await V.wait(250); await finishing(); if(me === life && phase === "load" && !target) ask(); }
+    const silly = async () => { if(joke && me === life && !target) await play(w.seat.firstChild, joke, app.reduced); };
+    if(lastOne){ await spoken; await silly(); if(me === life) ready(); }
+    else { await spoken; if(joke) await silly(); else await V.wait(250); await finishing(); if(me === life && phase === "load" && !target) ask(); }
   }
 
   /* its picture, on the word: over its head, or it is the picture itself */
@@ -495,7 +498,8 @@ export function makeTrain(app){
   let down = () => {};
 
   return {
-    enter(){ stop(); round = 0; app.show("train"); world.dataset.place = PLACES[place]; trip(); down(); down = real(app, "train", world, solid); },
+    enter(){ stop(); round = 0; app.show("train"); trips = app.wear("train", world) * TRIPS; place = trips % PLACES.length;      /* on from where he got to last time, whichever day that was */
+      world.dataset.place = PLACES[place]; trip(); down(); down = real(app, "train", world, solid); },
     freeze(){ V.hush(); clearInterval(puffs); clearTimeout(idle); },
     thaw(){ if(phase === "load"){ if(target) askFor(target); nudgeLater(); } if(train && train.classList.contains("rolling")) roll(true); },
     leave(){ stop(); down(); }

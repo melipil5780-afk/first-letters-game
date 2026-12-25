@@ -47,6 +47,9 @@ export const MAKE = {
   hull: () => shape.ball(8, p => [p[0] * (1 + Math.max(0, -p[1]) * .15), p[1] < -.1 ? -.1 : p[1] * .8, p[2] * .5]),
   egg: () => shape.ball(12, p => [p[0] * (1 - p[1] * .14), p[1] * 1.18, p[2] * (1 - p[1] * .14)]),
   string: () => shape.tube([0, 1, 2, 3, 4, 5, 6].map(i => [Math.sin(i * 1.1) * .12, i / 6, 0]), .022, 6),
+  bell: () => shape.spin([[0, -1], [.22, -.98], [.46, -.80], [.56, -.42], [.66, -.18], [1, .02], [1, .08], [.90, .08], [0, -.10]], 24, .5),
+  pennant: () => shape.slab([[0, -.5], [1, 0], [0, .5]], .06, .02), sheet: () => shape.slab([[0, -1], [.72, 0], [0, 1.15], [-.72, 0]], .05, .02),
+  duck: () => shape.ball(10, p => { const t = Math.max(0, -p[0]) ** 2; return [p[0] * 1.25, p[1] * .56 - t * .22, p[2] * .52 * (1 - t * .5)]; }), wing: () => shape.ball(7, p => [p[0] * (1 - Math.max(0, -p[2]) * .4), p[1] * .10, p[2]]),
   ground: () => { const g = []; const X = [-1, 1], Z = [0, 1]; for(const t of [[[X[0], 0, Z[0]], [X[1], 0, Z[0]], [X[1], 0, Z[1]]], [[X[0], 0, Z[0]], [X[1], 0, Z[1]], [X[0], 0, Z[1]]]]) for(const p of t) g.push(...p, 0, -1, 0); return g; }
 };
 /* the pointed thing on the front of the engine */
@@ -172,6 +175,11 @@ export function railway(world, ride){
     st.put(m("chimney"), at(87, 37), DARK, { gloss: .35 }); st.put(m("lip"), at(87, 12), BRASS, { gloss: .7 }); st.put(m("dome"), at(66, 36), BRASS, { gloss: .8 });
     st.put(m("lamp"), chain(at(98, 33), M.rz(-H2)), BRASS, { gloss: .6 }); st.put(m("ball"), at(107, 33, 0, 6.4), rgb("#fff3bf"), { glow: .9, gloss: .4 });
     st.put(m("plough"), at(105, 85), DARK, { gloss: .3 });
+    /* something on it that was not there last time (change.js). All of it over the cab: a flag blowing back over the wagons would be in front of a letter */
+    const extra = world.dataset.engine | 0, blow = st.calm ? 0 : Math.sin(st.t * 5);
+    if(extra === 1){ st.put(m("block"), chain(at(48, -9), M.at(0, 0, 0, 2.6, 40, 2.6)), BRASS, { gloss: .7 }); st.put(m("pennant"), chain(at(47, -18), M.ry(Math.PI + blow * .22), M.rz(.04 + blow * .05), M.at(0, 0, 0, 40, 24, 24)), rgb("#ffcf33"), { gloss: .2 }); st.put(m("ball"), at(48, -30, 0, 3.6), BRASS, { gloss: .8 }); }
+    if(extra === 2) for(let i = 0; i < 5; i++){ const f = chain(at(5 + i * 13, 11 + (i % 2) * 3, -31), M.rx(H2), M.ry(i)); st.put(m("daisy"), chain(f, M.at(0, 0, 0, 8.4)), rgb(["#ff8fb3", "#ffe07a", "#ffffff"][i % 3]), { gloss: .1 }); st.put(m("ball"), at(5 + i * 13, 11 + (i % 2) * 3, -33, 2.9), i % 3 === 1 ? rgb("#ef7f3a") : BRASS, { gloss: .3 }); }
+    if(extra === 3){ for(const x of [14, 48]) st.put(m("block"), chain(at(x, -4), M.at(0, 0, 0, 3, 26, 3)), DARK, { gloss: .4 }); st.put(m("block"), chain(at(31, -17), M.at(0, 0, 0, 38, 3.4, 4)), DARK, { gloss: .4 }); const b = chain(at(31, -15), M.rz(st.calm ? 0 : Math.sin(st.t * (ride.rate() > .1 ? 7 : 1.6)) * (ride.rate() > .1 ? .34 : .08))); st.put(m("bell"), chain(b, M.at(0, 20, 0, 13, 19, 13)), rgb("#ffc62e"), { gloss: .95 }); st.put(m("ball"), chain(b, M.at(0, 21, 0, 3.6)), DARK, { gloss: .6 }); }
     if(P.night) st.puff(X + 118 * s, Y + 33 * sy, mid, 46 * s, [1, .9, .55], .5, 3);
     const R1 = 18 * s, R2 = 15 * s, zf = mid - 25 * s, a1 = turn / R1;
     for(const z of [zf, mid + 25 * s]){ wheel(X + 30 * s, Y + 100 * sy, z, R1, a1); wheel(X + 82 * s, Y + 103 * sy, z, R2, turn / R2); }
@@ -208,10 +216,32 @@ export function railway(world, ride){
       for(const p of world.querySelectorAll(".treat .pic")){ const r = st.rect(p), im = p.querySelector("svg"), d = im ? st.drawing("w" + p.innerHTML.length + p.textContent, im.innerHTML, "-30 -24 160 140") : st.emoji(p.textContent); if(r.w > 2) st.picture(d, st.wx(r.cx, 0), st.wy(r.cy, 0), 0, r.w / 100, true, 1, true); }
     }
   }
+  /* the steam: white, pink, blue, or every colour in turn */
+  const STEAM = [["#ffffff"], ["#ffb9d2"], ["#a5d6ff"], ["#ffb3b3", "#ffd9a0", "#fff2a0", "#bdeeb4", "#aedcff", "#d8c2ff"]]; let blown = 0;
   function puffs(){
-    for(const el of world.querySelectorAll(".puff")){
+    for(const el of world.querySelectorAll(".puff")){ const was = age(el); if(!was.c){ const s = STEAM[world.dataset.smoke | 0]; was.c = rgb(s[blown++ % s.length]); }
       const r = st.rect(el), g = clamp((st.t - age(el).t) / 1.3, 0, 1), z = zr + 24 / 100 * u * kr, k = r.w / 2 * kr * 1.35, x = st.wx(r.cx, z) - g * u * kr * .5, y = st.wy(r.cy, z), a = .9 * Math.min(1, (1 - g) * 1.4);
-      for(const [p, q, j] of [[0, 0, 1], [.55, .25, .7], [-.5, .3, .74], [.1, -.5, .66]]) st.puff(x + p * k, y + q * k, z + j, k * j, [1, 1, 1], a);
+      for(const [p, q, j] of [[0, 0, 1], [.55, .25, .7], [-.5, .3, .74], [.1, -.5, .66]]) st.puff(x + p * k, y + q * k, z + j, k * j, age(el).c, a);
+    }
+  }
+  /* somebody else in the sky, a long way behind the train and in no hurry: a hot-air balloon, ducks on their way somewhere, or a kite */
+  function sky(P){
+    const w = world.dataset.sky | 0; if(!w) return;
+    const { W, H } = st, z = zr + st.F * 1.7, k = st.k(z), S = Math.min(W, H) * k, go = st.calm ? .30 : (.20 + st.t * .012) % 1.3 - .15, o = { gloss: .3, glow: P.night ? .25 : .12, cast: false }, put = (n, at, c, more) => st.put(m(n), at, c, { ...o, ...more });
+    const at = (x, y) => M.at(st.wx(x * W, z), st.wy(y * H, z), z);
+    if(w === 1){
+      const t = chain(at(go, .115 + (st.calm ? 0 : Math.sin(st.t * .5) * .008)), M.at(0, 0, 0, S * .070)); put("egg", chain(t, M.at(0, 0, 0, 1, 1.02, 1)), rgb("#ee5a4c"));
+      for(const [y, r, h] of [[-.62, .80, .20], [.02, 1.005, .24], [.64, .74, .20]]) put("egg", chain(t, M.at(0, y, 0, r * 1.02, h, r * 1.02)), rgb("#ffd45c"));
+      for(const x of [-.26, .26]) put("block", chain(t, M.at(x, 1.44, 0, .035, .62, .035)), DARK); put("soft", chain(t, M.at(0, 1.86, 0, .66, .42, .60)), rgb("#b98149"));
+    } else if(w === 2) [[0, 0], [-1, .55], [-1.05, -.55], [-2, 1.05], [-2.1, -1.1]].forEach(([a, b], i) => {
+      const t = chain(at(go, .13), M.at(a * S * .085, b * S * .052 + (st.calm ? 0 : Math.sin(st.t * 2 + i) * S * .004), 0, S * .024)), flap = st.calm ? .3 : Math.sin(st.t * 6.5 + i * 1.3) * .75;
+      put("duck", t, WHITE); put("ball", chain(t, M.at(1.22, -.42, 0, .42)), rgb("#4f9d6b")); put("ball", chain(t, M.at(1.70, -.34, 0, .30, .11, .20)), rgb("#f2a02b")); put("dot", chain(t, M.at(1.36, -.52, -.36, .07)), DARK);
+      for(const e of [-1, 1]) put("wing", chain(t, M.rx(e * flap - .25), M.at(-.05, -.1, e * .95, .48, 1, .95)), rgb("#dfe6ea"));
+    });
+    else {
+      const sway = st.calm ? 0 : Math.sin(st.t * .8), t = chain(at(.20 + sway * .015, .105 + (st.calm ? 0 : Math.sin(st.t * 1.3) * .010)), M.rz(.32 + sway * .10), M.at(0, 0, 0, S * .075));
+      put("sheet", t, rgb("#ff7f50")); put("sheet", chain(t, M.at(0, 0, -.05, .55, .55, 1)), rgb("#ffe07a")); put("block", chain(t, M.at(0, .07, -.09, .04, 2.1, .03)), WOOD);
+      for(let i = 0; i < 7; i++){ const y = 1.3 + i * .30, x = Math.sin(i * .9 - (st.calm ? 0 : st.t * 2.2)) * .16 * (1 + i * .12); put("dot", chain(t, M.at(x, y, 0, i % 2 ? .06 : .13, i % 2 ? .10 : .07, .05)), i % 2 ? WHITE : rgb(["#5aa9e6", "#7cc06f", "#ff9fbd", "#ffd45c"][i / 2])); }
     }
   }
   const y0 = (el, z) => st.wy(el.offsetTop + el.offsetHeight, z);
@@ -243,6 +273,7 @@ export function railway(world, ride){
         const r = st.rect(el), z = zr + st.F * 2.2, k = r.w * st.k(z), x = st.wx(r.cx, z), y = st.wy(r.cy, z), c = P.night ? [.62, .68, .90] : [1, 1, 1];
         for(const [a, b, q] of [[-.36, .06, .20], [-.13, -.10, .28], [.14, -.03, .24], [.36, .08, .17], [.02, .10, .24]]) st.put(m("cloud"), M.at(x + a * k, y + b * k, z + q * k * .3, q * k, q * k * .82, q * k * .8), c, { gloss: 0, glow: .34, cast: false });
       }
+      sky(P);
       track();
       riders(P);
       const seat = zr + 23 / 100 * u * kr;

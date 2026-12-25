@@ -18,6 +18,7 @@ import * as S from "./sfx.js";
 import { friend, jiggle, picture, suitFor, wordFor, HUES } from "./art.js";
 import { real } from "./stage.js";
 import { hallway } from "./doors.js";
+import { funny, play } from "./silly.js";
 
 const DOORS = 6;
 
@@ -92,7 +93,9 @@ export function makePeek(app){
       const whole = await V.say(...(tells.waiting() ? [V.letterClip(c)] : name));      /* just its name, if there are more waiting */
       if(!app.state.sayWord || !still()) return;
       if(!whole || tells.waiting()) return dress();
-      await V.say(dress, V.wordClip(wordFor(c)));
+      const heard = await V.say(dress, V.wordClip(wordFor(c)));
+      if(!heard || !still() || tells.waiting()) return;
+      const joke = funny(); if(joke){ await V.wait(500); if(!still() || tells.waiting()) return; clearTimeout(d.t); f.classList.remove("dressed"); await play(f, joke, app.reduced); }
     }, d);
 
     /* the last one: she finishes telling him who it is before the doors swing shut */
@@ -143,7 +146,7 @@ export function makePeek(app){
   let down = () => {};
 
   return {
-    enter(){ life++; tells.clear(); busy = false; knocks = 0; draw(); app.show("peek"); knock(); down(); down = real(app, "peek", wrap, solid); },
+    enter(){ life++; tells.clear(); busy = false; knocks = 0; app.wear("peek", wrap); draw(); app.show("peek"); knock(); down(); down = real(app, "peek", wrap, solid); },
     freeze(){ V.hush(); },
     leave(){ down(); life++; tells.clear(); clearTimeout(knockT); V.hush(); busy = false; }
   };

@@ -17,6 +17,7 @@ import { friend, jiggle, picture, wordFor, HUES, GLYPH, lineOf, suitFor } from "
 import { tell } from "./tell.js";
 import { real, stageNow } from "./stage.js";
 import { bathroom } from "./bath.js";
+import { funny, play } from "./silly.js";
 
 const CLEAN_AT = 0.72;       /* the shower does the corners */
 
@@ -212,6 +213,8 @@ export function makeWash(app){
       .then(whole => whole && extra && V.next(() => me === life, extra));
     await Promise.all([heard, V.wait(3600)]);
     if(me !== life) return;
+    await play(f, funny(), app.reduced);
+    if(me !== life) return;
     await hang(me);
     if(me !== life) return;
     if(dried.length >= pegs().length){ await full(me); if(me === life) app.roundOver("wash"); return; }
@@ -320,7 +323,7 @@ export function makeWash(app){
   let down = () => {};
 
   return {
-    enter(){ life++; last = null; app.show("wash"); next(); down(); down = real(app, "wash", world, solid); },
+    enter(){ life++; last = null; app.show("wash"); app.wear("wash", world); next(); down(); down = real(app, "wash", world, solid); },
     freeze(){ V.hush(); fingers.clear(); clearTimeout(idle); },
     thaw(){ if(!clean) waitForHim(2600); },
     leave(){ down(); life++; fingers.clear(); clearTimeout(idle); voice && voice.stop(); spot.innerHTML = ""; box = null;

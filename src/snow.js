@@ -10,6 +10,8 @@ import { M, chain, shape, rgb, hsl, mix, dice, clamp } from "./stage.js";
 const H2 = Math.PI / 2, WHITE = [.96, .98, 1], RED = rgb("#e23f36"), SUN = rgb("#ffc62e"), DARK = [.13, .12, .13], IRON = rgb("#4a4e55");
 
 const MAKE = {
+  dome: () => shape.spin(Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * H2), -Math.sin(i / 10 * H2)]), 30),
+  arch: () => shape.slab([[-1, 0], ...Array.from({ length: 13 }, (_, i) => [-Math.cos(i / 12 * Math.PI), -.45 - .55 * Math.sin(i / 12 * Math.PI)]), [1, 0]], 1, .06),
   ball: () => shape.ball(12), lump: () => shape.ball(8), dot: () => shape.ball(5), block: () => shape.box(1, 1, 1, .06), soft: () => shape.box(1, 1, 1, .2),
   wall: () => { const o = []; for(const p of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) o.push(p[0], p[1], 0, 0, 0, -1); return o; },
   wheel: () => shape.spin([[0, -.5], [.80, -.5], [1, -.32], [1, .32], [.80, .5], [0, .5]], 18, .6), cone: () => shape.spin([[0, 0], [.92, 0], [1, -.05], [.96, -.12], [.03, -1], [0, -1]], 20, .6),
@@ -25,7 +27,11 @@ const MAKE = {
 /* The truck: long the way x goes, and up is -y. `put` gets the name of a shape, where, and its colour.
    `run`: how far it has driven, `blade`: 0 down, 1 up, `lamp`: how bright the one on top is */
 export const PLOW = MAKE;
-export function plowTruck(put, run, blade, on){
+/* its paint, one for each look (change.js): where the driver sits, and what it carries the sand in */
+export const COATS = [["#e23f36", "#ffc62e"], ["#2f86c9", "#ffc62e"], ["#3f9d52", "#fff0c9"], ["#8a5cc2", "#ff9fb8"]];
+const HATS = [["#2f86c9", "#e23f36"], ["#2b2a30", "#3f9d52"], ["#ffc62e", "#2f86c9"], ["#a34fb5", "#ffb02e"]];      /* the hat, the scarf */
+export function plowTruck(put, run, blade, on, look = 0){
+  const [RED, SUN] = COATS[look].map(rgb);
   const P = (n, x, y, z, w, h, d, c, o = {}) => put(n, M.at(x, y, z, w, h, d), c, o), G = { gloss: .7 };
   P("block", -.02, -.19, 0, 1.06, .10, .38, IRON, { gloss: .3 });
   for(const x of [-.36, .27]) for(const z of [-.27, .27]){ put("wheel", chain(M.at(x, -.16, z), M.rx(H2), M.ry(-run * .12), M.at(0, 0, 0, .165, .13, .165)), DARK, { gloss: .1 }); P("dot", x, -.16, z * 1.26, .075, .075, .03, WHITE, { gloss: .5 }); }
@@ -67,15 +73,51 @@ export function snowfield(world, game){
     if(!st.calm) for(let i = 0; i < 4; i++){ const a = (st.t * .2 + i / 4) % 1; st.puff(x + s * (.27 + a * .16), y - s * (.98 + a * .55), -s * .7, s * (.05 + a * .11), [1, 1, 1], .6 * (1 - a), 0); }
   }
 
+  /* or somebody else lives there: change.js */
+  function igloo(x, y, s){
+    const t = stand(x, y, s, .60), P = (q, x, y, z, w, h, d, c, o = { gloss: .25 }) => st.put(m(q), chain(t, M.at(x, y, z, w, h, d)), c, o), ICE = [.90, .95, 1], GAP = rgb("#9dc0de"), R = .58, HI = .62;
+    P("dome", 0, 0, 0, R, HI, R * .9, ICE);
+    /* the blocks it is built of: a line round it at each row, and short ones between */
+    const wide = h => Math.sqrt(1 - (h / HI) ** 2) * R; for(const h of [.17, .34, .49]) P("wheel", 0, -h, 0, wide(h) + .006, .018, (wide(h) + .006) * .9, GAP, { gloss: .05 });
+    [[.085, 0], [.255, .5], [.415, 0]].forEach(([h, o]) => { const w = wide(h) + .004; for(let i = -3; i <= 3; i++){ const a = (i + o) * .50; if(Math.abs(a) < 1.45) P("block", Math.sin(a) * w, -h, -Math.cos(a) * w * .9, .016, .155, .020, GAP, { gloss: .05 }); } });
+    /* the way in */
+    P("arch", 0, 0, -.60, .25, .36, .34, ICE); P("arch", 0, 0, -.785, .165, .265, .03, rgb("#41658a"), { gloss: .05 });
+    st.put(m("stick"), chain(t, M.at(.10, -.68, 0, .014, .30, .014)), rgb("#8a6040")); P("soft", .20, -.90, 0, .19, .12, .02, RED, { gloss: .2 });
+  }
+  function barn(x, y, s){
+    const t = stand(x, y, s, .62), P = (q, x, y, z, w, h, d, c, o = { gloss: .1 }) => st.put(m(q), chain(t, M.at(x, y, z, w, h, d)), c, o), W = [1, .97, .92], PAINT = rgb("#3b86b8");
+    P("block", 0, -.29, 0, .92, .60, .62, PAINT); st.put(m("gable"), chain(t, M.at(0, -.56, 0), M.ry(H2), M.at(0, 0, 0, .44, .40, .58)), rgb("#8a5a3c"));
+    for(const e of [-1, 1]) for(let i = 0; i < 7; i++) P("lump", (i - 3) * .160, -.91 + (i % 2) * .03, e * .10 - .02, .112, .075 + (i % 3) * .015, .15, WHITE, { gloss: .08 });
+    P("block", 0, -.22, -.31, .40, .42, .04, W); for(const e of [-1, 1]){ P("block", e * .092, -.215, -.33, .165, .37, .03, RED); st.put(m("block"), chain(t, M.at(e * .092, -.215, -.35), M.rz(e * 1.12), M.at(0, 0, 0, .36, .030, .02)), W, { gloss: .1 }); }
+    for(const e of [-.34, .34]){ P("block", e, -.36, -.305, .17, .19, .04, W); P("block", e, -.36, -.325, .12, .14, .02, rgb("#ffd873"), { glow: .75 }); }
+    P("soft", -.60, -.10, -.18, .24, .20, .26, rgb("#e6bf5a"), { kind: 5, gloss: .02 }); P("soft", -.60, -.215, -.18, .25, .05, .27, WHITE);
+  }
+  function windmill(x, y, s){
+    const t = stand(x, y, s, .50), P = (q, x, y, z, w, h, d, c, o = { gloss: .1 }) => st.put(m(q), chain(t, M.at(x, y, z, w, h, d)), c, o);
+    P("wheel", 0, -.20, 0, .30, .42, .30, rgb("#fbf0dc")); P("wheel", 0, -.54, 0, .245, .34, .245, rgb("#fbf0dc")); P("wheel", 0, -.72, 0, .275, .05, .275, rgb("#c4473a")); P("cone", 0, -.72, 0, .27, .30, .27, rgb("#c4473a"));
+    P("block", 0, -.15, -.30, .15, .28, .05, rgb("#3b86b8")); P("block", 0, -.47, -.245, .11, .12, .03, rgb("#ffd873"), { glow: .75 });
+    for(const q of [[0, -.01, -.27, .19], [-.28, -.02, -.16, .15], [.28, -.02, -.16, .15]]) P("lump", q[0], q[1], q[2], q[3], .06, .10, WHITE, { gloss: .08 });
+    const turn = st.calm ? .4 : st.t * .7; for(let i = 0; i < 4; i++){ const a = chain(t, M.at(0, -.70, -.33), M.rz(turn + i * H2)); st.put(m("block"), chain(a, M.at(0, -.26, 0, .030, .52, .025)), rgb("#8a6040")); st.put(m("block"), chain(a, M.at(.062, -.31, .005, .105, .38, .014)), i % 2 ? [1, .97, .92] : RED, { gloss: .15 }); }
+    P("dot", 0, -.70, -.36, .045, .045, .04, SUN, { gloss: .6 });
+  }
+
   /* bigger than the road is wide: he has to see that it is a truck */
   function truck(T, k){
     const s = 31 * k * (1 + T.up * .06), wag = T.wag * Math.sin(st.t * 40) * .05, a = T.a + wag, tilt = .30, high = T.up * 16 * k + s * .16;
     const t = chain(M.at(T.x - Math.cos(a) * s * .70, T.y - Math.sin(a) * s * .70, -high), M.rx(H2 - tilt), M.ry(a), M.at(0, st.calm || !T.trip && T.blade > .5 ? 0 : Math.sin(st.t * 38) * .006, 0, s));
-    const on = plowTruck((n, q, c, o) => st.put(m(n), chain(t, q), c, o), T.run, T.blade, st.calm ? .5 : .5 + .5 * Math.sin(st.t * 7));
+    const on = plowTruck((n, q, c, o) => st.put(m(n), chain(t, q), c, o), T.run, T.blade, st.calm ? .5 : .5 + .5 * Math.sin(st.t * 7), world.dataset.truck | 0);
     { const q = chain(t, M.at(.20, -.86, 0)); st.puff(q[3], q[7], q[11] - s * .1, s * (.22 + on * .16), [1, .72, .2], .50 * on, 3); }
     load += (clamp(T.blade < .5 ? .35 + T.load / 60 : 0, 0, 1) - load) * Math.min(1, st.dt * 7);
     if(load > .04) for(let i = 0; i < 9; i++){ const e = (i - 4) / 4, r = dice(i + 5), z = e * .40, w = load * (.10 + .08 * (1 - e * e) + r() * .03); st.put(m("lump"), chain(t, M.at(.86 + r() * .06, -w * .5 - .03, z), M.rz(-T.run * .10 + i), M.at(0, 0, 0, w, w * .9, w)), WHITE, { kind: 5, gloss: .08 }); }
     return { s, a };
+  }
+
+  /* a woolly one, a tall one, a bucket, and a woolly one with a great big bobble */
+  function hat(t, c){
+    const w = world.dataset.man | 0, P = (q, y, a, b, col, o = { gloss: .15 }) => st.put(m(q), chain(t, M.at(0, y, 0, a, b, a)), col, o);
+    if(w === 1){ P("wheel", -.015, .165, .028, c); P("wheel", -.115, .100, .19, c); P("wheel", -.050, .104, .035, rgb("#e23f36")); }
+    else if(w === 2){ P("wheel", -.095, .104, .19, c, { gloss: .6 }); P("wheel", -.018, .124, .032, mix(c, [1, 1, 1], .35), { gloss: .6 }); P("wheel", -.150, .107, .024, mix(c, [1, 1, 1], .35), { gloss: .6 }); }
+    else { P("wheel", -.03, .128, .05, w ? mix(c, [1, 1, 1], .30) : c); P("ball", -.055, .108, .095, c); P("dot", w ? -.170 : -.155, w ? .062 : .040, w ? .062 : .040, WHITE); }
   }
 
   /* three balls, and then his hat, his nose and his scarf: how many depends on what he has dug out */
@@ -89,15 +131,16 @@ export function snowfield(world, game){
       P("ball", 0, -h - drop, 0, k, k * .96, k, WHITE, { gloss: .12 });
     });
     /* his things lie ready in the snow until there is a head to put them on */
-    if(n < 3 || age < .3){ const h = stand(x - s * (n ? .30 : .04), y - s * .06, s, .9); st.put(m("wheel"), chain(h, M.at(0, -.03, 0, .128, .05, .128)), rgb("#2f86c9"), { gloss: .15 }); st.put(m("ball"), chain(h, M.at(0, -.055, 0, .108, .095, .108)), rgb("#2f86c9"), { gloss: .15 }); st.put(m("dot"), chain(h, M.at(0, -.155, 0, .040)), WHITE); st.put(m("cone"), chain(M.at(x - s * (n ? .36 : .18), y - s * .005, -s * .03), M.rz(-1.9), M.at(0, 0, 0, .030 * s, .14 * s, .030 * s)), rgb("#f0862b"), { gloss: .3 }); }
+    const [HAT, SCARF] = HATS[world.dataset.man | 0].map(rgb);
+    if(n < 3 || age < .3){ hat(stand(x - s * (n ? .30 : .04), y - s * .06, s, .9), HAT); st.put(m("cone"), chain(M.at(x - s * (n ? .36 : .18), y - s * .005, -s * .03), M.rz(-1.9), M.at(0, 0, 0, .030 * s, .14 * s, .030 * s)), rgb("#f0862b"), { gloss: .3 }); }
     if(n < 1) return;
     if(n > 1) for(const h of [.46, .58]) P("dot", 0, -h, -.172, .020, .020, .012, DARK, { gloss: .4 });
     if(n > 2 && age > .3){
       for(const e of [-1, 1]){ P("dot", e * .048, -.80, -.118, .018, .022, .012, DARK, { gloss: .7 }); }
       for(const [a, b] of [[-.052, -.735], [-.028, -.722], [0, -.717], [.028, -.722], [.052, -.735]]) P("dot", a, b, -.120, .009, .009, .007, DARK);
       st.put(m("cone"), chain(t, M.at(0, -.765, -.115), M.rx(H2 * .92), M.at(0, 0, 0, .028, .13, .028)), rgb("#f0862b"), { gloss: .3 });
-      P("wheel", 0, -.665, 0, .145, .07, .145, RED, { gloss: .1 }); st.put(m("soft"), chain(t, M.at(.085, -.585, -.145), M.rz(-.12), M.at(0, 0, 0, .065, .16, .035)), RED, { gloss: .1 });
-      P("wheel", 0, -.875, 0, .128, .05, .128, rgb("#2f86c9"), { gloss: .15 }); P("ball", 0, -.90, 0, .108, .095, .108, rgb("#2f86c9"), { gloss: .15 }); P("dot", 0, -1.0, 0, .040, .040, .040, WHITE);
+      P("wheel", 0, -.665, 0, .145, .07, .145, SCARF, { gloss: .1 }); st.put(m("soft"), chain(t, M.at(.085, -.585, -.145), M.rz(-.12), M.at(0, 0, 0, .065, .16, .035)), SCARF, { gloss: .1 });
+      hat(chain(t, M.at(0, -.845, 0)), HAT);
       for(const e of [-1, 1]){ const w = st.calm ? 0 : Math.sin(st.t * 3 + e) * .10; st.put(m("stick"), chain(t, M.at(e * .15, -.56, 0), M.rz(e * (1.05 + w)), M.at(0, 0, 0, .012, .24, .012)), rgb("#8a6040")); }
     }
   }
@@ -120,7 +163,7 @@ export function snowfield(world, game){
 
       /* round the edge */
       const trees = g.wide ? [[.03, .20, .15], [.245, .10, .13], [.20, .98, .15], [.985, .62, .16], [.80, .14, .12], [.70, 1.0, .13]] : [[.05, .125, .25], [.215, .05, .17], [.985, .235, .20], [-.01, .42, .20], [1.02, .60, .20], [-.01, .74, .18]];
-      trees.forEach(([x, y, q], i) => fir(x * W, y * H, q * S, i * 1.7 + .3)); if(g.wide) cabin(W * .92, H * .20, S * .24); else cabin(W * .40, H * .125, S * .25);
+      trees.forEach(([x, y, q], i) => fir(x * W, y * H, q * S, i * 1.7 + .3)); const home = [cabin, igloo, barn, windmill][world.dataset.house | 0]; if(g.wide) home(W * .92, H * .20, S * .24); else home(W * .40, H * .125, S * .25);
 
       /* the letters: to choose from, in the middle, and at home by the snowman */
       for(const b of world.querySelectorAll(".cand")){

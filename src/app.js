@@ -11,6 +11,7 @@ import { makeDeep }   from "./deep.js";
 import { makeStage, real } from "./stage.js";
 import { rideFor, meadow, bedtime } from "./land.js";
 import * as P         from "./path.js";
+import { wear }       from "./change.js";
 import { opening }    from "./open.js";
 import { makePeek }   from "./peek.js";
 import { makeParty }  from "./party.js";
@@ -115,6 +116,8 @@ function sleep(p, letters, came){
   pack = real(app, "home", host, bedtime(host, { tree, was: grew ? was : tree, fresh }));
   if(came){ const here = beds.firstChild; V.wait(fresh ? 1500 : 500).then(() => V.next(() => app.current === "home" && beds.firstChild === here, "prompt-alldone")); }
 }
+/* The same game, a little different each time he comes back to it: change.js. Gives back how many rounds of it he has played */
+app.wear = (game, el) => { const n = app.state.path.times[game] | 0; wear(el, game, n); return n; };
 /* A game has come to the end of a round, and she has finished what she was saying. */
 app.roundOver = game => {
   const s = app.state, all = P.GAMES.length, seen = P.offer(s.path, s.choose);

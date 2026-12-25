@@ -225,6 +225,7 @@ const FISH_F = HEAD + `
 in vec2 vU; out vec4 o;
 uniform vec4 uAt, uLook;     /* look x, look y, eyelid, pleased */
 uniform vec3 uTurn;          /* round, tipped, tail speed's place in its swing */
+uniform mat3 uDye;           /* what colour it is today. White and black stay as they are, so its eyes do too */
 float ell(vec3 p, vec3 r){ float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.) / b; }
 float melt(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
@@ -299,6 +300,7 @@ void main(){
     float mouth = abs(b.y + .165 - mix(.085, .115, uLook.w) * up_ * up_ * up_);
     col = mix(col, vec3(.55, .22, .10), step(h.y, .5) * smoothstep(.021, .009, mouth) * smoothstep(1.03, .97, up_));
   }
+  col = clamp(uDye * col, 0., 1.);
   float sun = max(dot(w, L), 0.), wrap = max(dot(w, L) * .5 + .5, 0.);
   vec3 lit = col * (vec3(.36, .42, .48) * (.6 + .4 * w.y) + vec3(.80, .72, .60) * wrap * .75 + vec3(.34, .30, .22) * sun);
   lit += col * vec3(.30, .22, .10) * max(-w.y, 0.);
@@ -310,6 +312,14 @@ void main(){
 const COPY_F = `#version 300 es
 precision mediump float; uniform sampler2D uScene; uniform vec2 uDev; out vec4 o;
 void main(){ o = vec4(texture(uScene, gl_FragCoord.xy / uDev).rgb, 1.); }`;
+
+/* the time of day: laid over the sea like coloured glass, and nothing in front of it */
+const DAY_F = `#version 300 es
+precision mediump float; uniform vec3 uTop, uLow; uniform float uHigh; out vec4 o;
+void main(){ o = vec4(mix(uLow, uTop, smoothstep(.15, .95, gl_FragCoord.y / uHigh)), 1.); }`;
+const DAYS = [null, [[1.0, .80, .90], [1.0, .76, .84]], [[.56, .66, .96], [.42, .48, .80]]];      /* day, evening, night */
+/* the fish: orange, blue, pink, green. The rows add up to one, so a grey stays the grey it was */
+const DYES = [[1,0,0, 0,1,0, 0,0,1], [.05,.10,.85, .20,.75,.05, .75,.15,.10], [.95,.05,.0, .10,.15,.75, -.05,.80,.25], [.10,.85,.05, .55,.25,.20, .35,-.10,.75]];
 
 /* ---------- shapes ---------- */
 
@@ -466,7 +476,7 @@ async function start(){
     return { p, u };
   };
   const P = { bed: program(FULL, SEABED), mesh: program(MESH_V, MESH_F), shadow: program(QUAD_V, SHADOW_F),
-              bubble: program(QUAD_V, BUBBLE_F), fish: program(QUAD_V, FISH_F), copy: program(FULL, COPY_F) };
+              bubble: program(QUAD_V, BUBBLE_F), fish: program(QUAD_V, FISH_F), copy: program(FULL, COPY_F), day: program(FULL, DAY_F) };
 
   const quad = gl.createVertexArray(), qb = gl.createBuffer();
   gl.bindVertexArray(quad); gl.bindBuffer(gl.ARRAY_BUFFER, qb);
@@ -502,7 +512,7 @@ async function start(){
   let sw = 0, sh = 0, spx = 1, fine = 1;     /* the sea's own size, a little softer than the bubbles: far less work, and the letters stand out */
   let W = 0, H = 0, px = 0, F = 1, floor = 0, unit = 1, zed = [0, 0], cap = 2, lost = false;
   let t = 40, eye = 0, want = 0, yaw = .42, tail = 0, slow = 0, seen = 0;
-  let pops = [], drops = [], feet = [], queue = [];
+  let pops = [], drops = [], feet = [], queue = [], wears = { fish: 0, light: 0, little: 0 };      /* wears: change.js */
   const r = dice(3), specks = Array.from({ length: 16 }, () => ({ x: r(), y: r(), d: .5 + r() * 1.9, s: .05 + r() * .09, v: .5 + r() * .5 }));
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; only = null; });
 
@@ -557,11 +567,22 @@ async function start(){
   }
   const mini = (x, y, s, a) => { f1("uMini", 1); f1("uOnly", 0); f1("uA", a); f1("uSeed", x); at(x, y, s, s); };
 
+  /* where he has just been. The little ones swim there */
+  let trail = [];
+  function little(fish, dt){
+    if(!wears.little) return; const [i, far] = [trail, .95];
+    if(dt || !i.length) i.unshift({ x: fish.x, y: fish.y, tilt: fish.tilt, yaw, t }); while(i.length > 2 && i[i.length - 1].t < t - 3) i.pop();
+    use(P.fish); gl.uniformMatrix3fv(P.fish.u.uDye, false, DYES[wears.fish]); gl.uniform4f(P.fish.u.uLook, 0, 0, 0, Math.min(1, fish.happy * 2));
+    for(let n = wears.little; n > 0; n--){
+      const p = i.find(q => q.t <= t - far * n) || i[i.length - 1], k = fish.k * (n === 1 ? .50 : .40), side = Math.cos(p.yaw) > 0 ? -1 : 1, off = Math.max(0, 1 - Math.abs(p.x - fish.x) / (104 * fish.k * (.3 + .7 * n)));      /* never on top of him: a bit behind, and a bit lower */
+      gl.uniform3f(P.fish.u.uTurn, p.yaw, p.tilt, tail * 1.35 + n * 2); at(p.x + side * off * 104 * fish.k * (.3 + .7 * n), p.y + (14 + 8 * Math.sin(t * 1.7 + n * 2)) * fish.k, 62 * k * 1.45, 62 * k * 1.45);
+    }
+  }
   function swim(fish, dt){
     const turn = fish.dir > 0 ? .42 : Math.PI - .42;            /* half turned to him, always */
     yaw += (turn - yaw) * (dt ? Math.min(1, dt * 4.2) : 1);
     tail += dt * (fish.happy > 0 ? 15 : 6.5);
-    use(P.fish);
+    little(fish, dt); use(P.fish); gl.uniformMatrix3fv(P.fish.u.uDye, false, DYES[wears.fish]);
     gl.uniform4f(P.fish.u.uLook, fish.look[0], -fish.look[1], fish.lid, Math.min(1, fish.happy * 2));
     gl.uniform3f(P.fish.u.uTurn, yaw, fish.tilt, tail);
     at(fish.x, fish.y, 62 * fish.k * 1.45, 62 * fish.k * 1.45);
@@ -623,6 +644,7 @@ async function start(){
       const k = 1 / (1 + s.d), y = 1 - ((s.y + t * .035 * s.v) % 1);
       mini(c[0] + (s.x * 2.4 - .7 - .5) * W * k + Math.sin(t * s.v + s.x * 9) * 5, c[1] + (y * 1.5 - .5) * H * k + H * .1, s.s * unit * k * 4, .55 * k + .12);
     }
+    if(DAYS[wears.light]){ const [top, low] = DAYS[wears.light]; use(P.day); gl.uniform3f(P.day.u.uTop, ...top); gl.uniform3f(P.day.u.uLow, ...low); gl.uniform1f(P.day.u.uHigh, sh); gl.blendFunc(gl.DST_COLOR, gl.ZERO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE); }
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, soft); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, sharp);
     gl.blitFramebuffer(0, 0, sw, sh, 0, 0, sw, sh, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene); gl.generateMipmap(gl.TEXTURE_2D);
@@ -675,6 +697,7 @@ async function start(){
                      s: b.r * (.07 + Math.random() * .13), age: 0, life: .55 + Math.random() * .7 });
       }
     },
+    wear(d){ wears = { fish: d.fish | 0, light: d.light | 0, little: d.little | 0 }; trail = []; },
     clear(){ pops = []; drops = []; slow = 0; seen = 0; },
     stats: () => ({ px, slow, w: canvas.width, h: canvas.height })
   };

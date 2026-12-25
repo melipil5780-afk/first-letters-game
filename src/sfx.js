@@ -186,3 +186,13 @@ export function beep(){
   const c = ctx(); if(!c) return; const t = c.currentTime;
   for(const at of [0, .17]) for(const f of [392, 494]) tone(c, t + at, f, f, 0.11, 0.09, "triangle");
 }
+
+/* a letter being silly: a spring, higher each time, and a breath going in */
+export function boing(n = 0){
+  const c = ctx(); if(!c) return; const t = c.currentTime, k = 1 + n * .22;
+  tone(c, t, 170 * k, 420 * k, 0.16, 0.16, "triangle"); tone(c, t + .10, 400 * k, 250 * k, 0.16, 0.09, "triangle");
+}
+export function puff(n = 0){
+  const c = ctx(); if(!c) return; const t = c.currentTime;
+  hiss(c, t, 0.17, 0.10, "bandpass", 700 + n * 260, .8); tone(c, t, 240 + n * 70, 330 + n * 90, 0.16, 0.06, "triangle");
+}

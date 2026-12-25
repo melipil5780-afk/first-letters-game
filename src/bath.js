@@ -6,6 +6,8 @@
  */
 import { M, chain, shape, rgb, mix, dice, clamp } from "./stage.js";
 
+/* one for each look (change.js): the tiles, and the two halves of the sponge */
+const TILES = ["#a9e0dc", "#f7c6cf", "#c9d3f6", "#cfe8b4"], SPONGE = [["#ffd34f", "#52b981"], ["#ff9fbd", "#7a68c9"], ["#7cc4f2", "#ff9d3c"]];
 const H2 = Math.PI / 2, WHITE = [.97, .98, .98], STEEL = rgb("#b9c9d2"), WATER = rgb("#58b4dc"), YELLOW = rgb("#ffd030");
 const bulb = (k, a, b) => p => p.map((v, i) => v * [1, a, b][i] * (1 + k * p[0]));
 
@@ -36,6 +38,15 @@ export function bathroom(world, bath){
     made = st.W + "x" + st.H;
   }
 
+  /* a duck in the water, `n`: where it is in its rocking */
+  const seat = (x, y, z, s, tall, n) => chain(M.at(x, y, z), M.ry(-.42 + (st.calm ? 0 : Math.sin(st.t * .7 + n) * .16)), M.rz(st.calm ? 0 : Math.sin(st.t * 1.1 + n) * .06), M.at(0, 0, 0, s, s * tall, s));
+  function quack(x, y, z, s, tall, n){
+    const t = seat(x, y, z, s, tall, n), g = { gloss: .75 };
+    st.put(m("body"), chain(t, M.at(-.10, .42, 0, .92)), YELLOW, g); st.put(m("ball"), chain(t, M.at(.42, -.38, 0, .54)), YELLOW, g);
+    for(const e of [-1, 1]){ st.put(m("wing"), chain(t, M.at(-.28, .28, e * .70, .52)), mix(YELLOW, [1, .62, .1], .35), g); st.put(m("ball"), chain(t, M.at(.66, -.50, e * .36, .125, .15, .10)), [1, 1, 1], g); st.put(m("dot"), chain(t, M.at(.70, -.50, e * .425, .075, .095, .06)), [.10, .08, .08], { gloss: .9 }); }
+    st.put(m("bill"), chain(t, M.at(.98, -.26, 0, .30)), rgb("#f2822b"), g); st.put(m("bill"), chain(t, M.at(.93, -.17, 0, .22, .24, .24)), rgb("#dc6a1c"), g);
+  }
+
   return {
     size(s){ st = s; made = ""; },
     frame(s, dt){
@@ -50,7 +61,7 @@ export function bathroom(world, bath){
       st.look = { c: [W / 2, st.wy(H * .52, zt), F * .75], w: Math.max(W * 1.25, H * .9), h: H * 1.5, d: F * 3 };
 
       /* the room */
-      st.put(m("wall"), M.at(st.cx, H * .5, zw, W * 2.4, H * 2.6, 1), rgb("#a9e0dc"), { kind: 2, gloss: .55, cast: false });
+      st.put(m("wall"), M.at(st.cx, H * .5, zw, W * 2.4, H * 2.6, 1), rgb(TILES[world.dataset.tiles | 0]), { kind: 2, gloss: .55, cast: false });
       for(const [y, h, c] of [[.335, .075, "#ffd873"], [.305, .012, "#ffffff"], [.365, .012, "#ffffff"]]) st.put(m("block"), M.at(st.cx, st.wy(H * y, zw), zw - F * .004, W * 4, H * h * st.k(zw), F * (h < .02 ? .030 : .016)), rgb(c), { gloss: .6, cast: false });
 
       /* the tub: a far rim, the water, and a near rim */
@@ -91,12 +102,11 @@ export function bathroom(world, bath){
       /* the duck */
       const duck = world.querySelector(".duck");
       if(duck){
-        const r = st.rect(duck.firstElementChild || duck), z = F * .16, k = st.k(z), s = r.w * .40 * k, x = st.wx(r.cx, z), y = st.wy(r.cy, z);
-        const t = chain(M.at(x, y, z), M.ry(-.42 + (st.calm ? 0 : Math.sin(st.t * .7) * .16)), M.rz(st.calm ? 0 : Math.sin(st.t * 1.1) * .06), M.at(0, 0, 0, s * r.w / Math.max(1, duck.offsetWidth) / (r.w / Math.max(1, duck.offsetWidth)), s * clamp(r.h / (r.w * .84), .7, 1.4), s));
-        const g = { gloss: .75 };
-        st.put(m("body"), chain(t, M.at(-.10, .42, 0, .92)), YELLOW, g); st.put(m("ball"), chain(t, M.at(.42, -.38, 0, .54)), YELLOW, g);
-        for(const e of [-1, 1]){ st.put(m("wing"), chain(t, M.at(-.28, .28, e * .70, .52)), mix(YELLOW, [1, .62, .1], .35), g); st.put(m("ball"), chain(t, M.at(.66, -.50, e * .36, .125, .15, .10)), [1, 1, 1], g); st.put(m("dot"), chain(t, M.at(.70, -.50, e * .425, .075, .095, .06)), [.10, .08, .08], { gloss: .9 }); }
-        st.put(m("bill"), chain(t, M.at(.98, -.26, 0, .30)), rgb("#f2822b"), g); st.put(m("bill"), chain(t, M.at(.93, -.17, 0, .22, .24, .24)), rgb("#dc6a1c"), g);
+        const r = st.rect(duck.firstElementChild || duck), z = F * .16, k = st.k(z), s = r.w * .40 * k, x = st.wx(r.cx, z), y = st.wy(r.cy, z), tall = clamp(r.h / (r.w * .84), .7, 1.4), look = world.dataset.duck | 0;
+        quack(x, y, z, s, tall, 0);
+        if(look === 1){ const t = chain(seat(x, y, z, s, tall, 0), M.at(.36, -.86, 0), M.rz(-.16)); st.put(m("cap"), chain(t, M.at(0, .02, 0, 2.05, .62, 2.05)), rgb("#2f6fb5"), { gloss: .3 }); st.put(m("ball"), chain(t, M.at(0, -.18, 0, .43, .20, .43)), WHITE, { gloss: .3 }); st.put(m("dot"), chain(t, M.at(.33, -.06, 0, .07)), rgb("#f6c945"), { gloss: .9 }); }      /* a sailor's cap */
+        /* her little ones, swimming after her */
+        for(let i = 0; i < look - 1; i++){ const c = s * .46, a = st.calm ? 0 : Math.sin(st.t * 1.2 + i * 1.9), q = z + s * (.5 + i * .3); quack(x + s * (1.72 + i * 1.16) + a * s * .06, y + s * .30 - i * s * .06, q, c, 1, 1.3 + i * 1.7); }
       }
 
       /* the sponge, which follows his finger and leans the way it is going */
@@ -104,7 +114,7 @@ export function bathroom(world, bath){
       if(sp){
         const r = st.rect(sp), w = sp.offsetWidth, z = F * .30, k = st.k(z), dx = r.cx - last.x; last.vx += ((dt ? clamp(dx / dt / 900, -1, 1) : 0) - last.vx) * Math.min(1, dt * 8); last.x = r.cx;
         const s = w * .86 * k, t = chain(M.at(st.wx(r.cx, z), st.wy(r.cy, z), z), M.rz(-.10 + last.vx * .32), M.ry(-.35 - last.vx * .25), M.rx(.34), M.at(0, 0, 0, s));
-        st.put(m("sponge"), chain(t, M.at(0, -.06, 0)), rgb("#ffd34f"), { kind: 6, gloss: .04 }); st.put(m("scour"), chain(t, M.at(0, .24, 0)), rgb("#52b981"), { kind: 6, gloss: .04 });
+        st.put(m("sponge"), chain(t, M.at(0, -.06, 0)), rgb(SPONGE[world.dataset.sponge | 0][0]), { kind: 6, gloss: .04 }); st.put(m("scour"), chain(t, M.at(0, .24, 0)), rgb(SPONGE[world.dataset.sponge | 0][1]), { kind: 6, gloss: .04 });
       }
 
       /* the shower */

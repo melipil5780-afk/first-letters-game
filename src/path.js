@@ -31,7 +31,7 @@ const FADE = .9,         /* what he played long ago counts for less: he is three
       ROW = 2,           /* this many times running, and it rests for one round */
       CLEAR = .5;        /* and a new favourite has to be clearly ahead, or the places would keep swapping */
 
-export const fresh = () => ({ day: "", step: 0, used: 0, been: [], line: [...GAMES], score: {}, fav: "", last: "", had: [], row: 0, side: 0, tree: 0, grew: "" });
+export const fresh = () => ({ day: "", step: 0, used: 0, been: [], line: [...GAMES], score: {}, times: {}, fav: "", last: "", had: [], row: 0, side: 0, tree: 0, grew: "" });
 
 /* what was saved, or as much of it as makes sense */
 export function load(p){
@@ -42,7 +42,7 @@ export function load(p){
   if(Array.isArray(p.line)){ const had = [...new Set(p.line.filter(g => GAMES.includes(g)))]; s.line = [...GAMES.filter(g => !had.includes(g)), ...had]; }      /* a game that is new since then comes first: he has never seen it */
   if(Array.isArray(p.been)) s.been = p.been.filter(g => GAMES.includes(g)).slice(-9);
   if(Array.isArray(p.had)) s.had = p.had.filter(g => GAMES.includes(g)).slice(0, 3);
-  for(const g of GAMES){ const v = p.score && Number(p.score[g]); if(v > 0 && v < 1e3) s.score[g] = v; }
+  for(const g of GAMES){ const v = p.score && Number(p.score[g]); if(v > 0 && v < 1e3) s.score[g] = v; const n = p.times && p.times[g] | 0; if(n > 0) s.times[g] = n; }
   return s;
 }
 
@@ -75,7 +75,7 @@ export function finished(p, game, many = 2){
   if(many < GAMES.length) places.forEach(last);      /* what he was shown goes to the back, taken or not */
   last(game); p.had = many < GAMES.length ? [...places] : [];
   for(const g in p.score) p.score[g] *= FADE;
-  p.score[game] = (p.score[game] || 0) + 1;
+  p.score[game] = (p.score[game] || 0) + 1; p.times[game] = (p.times[game] || 0) + 1;      /* how often, for good: change.js */
   const top = best(p, GAMES); if(!p.fav || p.score[top] > (p.score[p.fav] || 0) + CLEAR) p.fav = top;
   p.row = game === p.last ? p.row + 1 : 1; p.been = [...p.been.slice(-8), game]; p.last = game; p.step++; p.side = (p.side + 1) % 6;      /* 6 goes into twos and threes */
 }

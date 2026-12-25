@@ -6,6 +6,9 @@ import { M, chain, shape, rgb, mix, dice, clamp } from "./stage.js";
 
 const WEDGES = 5, ARC = Math.PI * 2 / WEDGES, FRONT = -Math.PI / 2;
 const ICING = { berry: "#f58bb0", cocoa: "#8d5b3b", lemon: "#ffd75a", blue: "#7fb6ee" }, CRUMB = { berry: "#ffc9d8", cocoa: "#6d432a", lemon: "#ffe9a6", blue: "#cfe4ff" };
+/* one for each look (change.js): the tablecloth, its spots come with it, and the edge of it */
+const CLOTH = [["#a9d8ea", "#8fc6dc"], ["#f8bccb", "#e79fb1"], ["#bfe2ae", "#a2cf8e"], ["#d3c3f1", "#b9a6e2"]];
+const H2 = Math.PI / 2;
 const CREAM = [1, .965, .90], GAY = ["#ef5d6c", "#ffd23f", "#4aa3df", "#5dbb63", "#a56de2"].map(rgb), WICK = ["#ef6f8a", "#5aa9e6", "#ffc845", "#7cc06f", "#b48be8"].map(rgb);
 /* which way each slice looks, in the order they are eaten: the one nearest him first */
 const TURN = [0, 1, -1, 2, -2];
@@ -47,6 +50,10 @@ export const MAKE = {
   flame: () => shape.spin([[0, -1.55], [.10, -1.25], [.27, -.85], [.43, -.40], [.48, -.05], [.40, .28], [.20, .46], [0, .50]], 16, .3),
   sprinkle: () => shape.tube([[-1, 0, 0], [-.6, 0, 0], [.6, 0, 0], [1, 0, 0]], q => q < .1 || q > .9 ? .24 : .40, 6),
   balloon: () => shape.ball(16, p => { const t = Math.max(0, p[1]); return [p[0] * (1 - t * t * .30), p[1] * 1.14, p[2] * (1 - t * t * .30)]; }),
+  heart: () => shape.slab(Array.from({ length: 36 }, (_, i) => { const a = i / 36 * 6.2832; return [Math.sin(a) ** 3 * 1.12, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 14.6]; }), .70, .34),
+  star: () => shape.slab(Array.from({ length: 40 }, (_, i) => { const a = i / 40 * 6.2832, k = i / 4 % 2, r = 1.22 - .44 * (1 - Math.abs(1 - k)) ** .8; return [Math.sin(a) * r, -Math.cos(a) * r]; }), .62, .30),
+  dome: () => shape.spin(Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * H2), -Math.sin(i / 10 * H2)]), 24),
+  crown: () => shape.join([[shape.spin([[.98, 0], [1, -.06], [1, -.44], [.92, -.44], [.92, 0]], 24, .5), M.at()], ...Array.from({ length: 7 }, (_, i) => { const a = i / 7 * 6.2832 - 1.5708; return [shape.spin([[0, -.52], [.40, 0], [0, 0]], 8, .5), M.at(Math.cos(a) * .94, -.40, Math.sin(a) * .94)]; })]),
   knot: () => shape.spin([[0, -.6], [.35, 0], [.75, .7], [0, .5]], 10, .4), cord: () => shape.tube([[-1, 0, 0], [1, 0, 0]], 1, 6),
   tail: () => shape.tube(Array.from({ length: 22 }, (_, i) => { const k = i / 21; return [Math.sin(k * 8.2) * .075 * k ** .7, k, Math.cos(k * 6) * .03 * k]; }), .0125, 6),
   lip: () => shape.tube(Array.from({ length: 37 }, (_, i) => { const a = i / 36 * 6.2832; return [Math.cos(a) * .975, -.705, Math.sin(a) * .975]; }), .045, 8),
@@ -79,8 +86,8 @@ export function birthday(world, place){
 
       /* the wall, the bunting, and the table */
       put("wall", M.at(st.cx, H * .4, zw, W * 2.6, H * 2.6, 1), dim(rgb("#ffe6c4"), .26), { kind: 13, gloss: 0, cast: false });
-      put("table", M.at(st.cx, T, -F * .75, W * 4, 1, zb + F * .75), dim(rgb("#a9d8ea"), .34), { kind: 12, gloss: .16, cast: false });
-      put("block", M.at(st.cx, T + 9 * k, zb, W * 8, 18 * k, 8 * k), dim(rgb("#8fc6dc"), .34), { gloss: .1, cast: false });
+      put("table", M.at(st.cx, T, -F * .75, W * 4, 1, zb + F * .75), dim(rgb(CLOTH[world.dataset.cloth | 0][0]), .34), { kind: 12, gloss: .16, cast: false });
+      put("block", M.at(st.cx, T + 9 * k, zb, W * 8, 18 * k, 8 * k), dim(rgb(CLOTH[world.dataset.cloth | 0][1]), .34), { gloss: .1, cast: false });
       { const zs = zw - 26, n = g.wide ? 15 : 9, P = i => { const a = i / n * 2 - 1; return [st.wx(W / 2 + a * W * .54, zs), st.wy(H * .015 + (1 - a * a) * H * .055, zs)]; }, ks = st.k(zs);
         for(let i = 0; i < n; i++){ const [ax, ay] = P(i), [bx, by] = P(i + 1), l = Math.hypot(bx - ax, by - ay), r = Math.atan2(by - ay, bx - ax);
           put("cord", chain(M.at((ax + bx) / 2, (ay + by) / 2, zs), M.rz(r), M.at(0, 0, 0, l * .52, 1.5 * ks, 1.5 * ks)), dim([1, 1, 1], .4));
@@ -167,8 +174,12 @@ export function birthday(world, place){
           if(b.classList.contains("out") && !st.calm){ const a = age(b, "out"); for(let j = 0; j < 6; j++){ const t = a * .9 - j * .10; if(t > 0 && t < 1) st.puff(x0 + eye * u + Math.sin(t * 6 + j) * 6 * u, y0 - (4 + t * 74) * u, back, (4 + t * 13) * u, [.93, .93, .97], .75 * (1 - t), 0); } }
         }
         if(b.classList.contains("guest") && !(f._3d && f._3d.dress > .25)){
-          const hy = y0 + 31 * u; put("hat", chain(M.at(x0 + eye * u, hy, z + 5 * u), M.rz(i % 2 ? .10 : -.10), M.at(0, 0, 0, 34 * u, 40 * u, 34 * u)), GAY[(hue + 2) % 5], { gloss: .35 });
-          put("ball", chain(M.at(x0 + eye * u, hy, z + 5 * u), M.rz(i % 2 ? .10 : -.10), M.at(0, -41 * u, 0, 5.4 * u)), [1, 1, 1], { gloss: .1 });
+          const hy = y0 + 31 * u, kind = world.dataset.hats | 0;
+          if(kind === 1){ const at = chain(M.at(x0 + eye * u, hy, z + 5 * u), M.rz(i % 2 ? .08 : -.08), M.at(0, 0, 0, 21 * u, 24 * u, 17 * u)); put("crown", at, rgb("#ffc93a"), { gloss: .9, glow: .06 }); for(const a of [-.9, 0, .9]) put("ball", chain(at, M.at(Math.sin(a) * .98, -.22, -Math.cos(a) * .98, .13)), GAY[(hue + (a ? 1 : 3)) % 5], { gloss: .9 }); }
+          else if(kind === 2){ const at = M.at(x0 + eye * u, hy + 2 * u, z + 5 * u), c = GAY[(hue + 2) % 5]; put("dome", chain(at, M.at(0, 0, 0, 19 * u, 19 * u, 16 * u)), c, { gloss: .5 }); put("ball", chain(at, M.at(0, 0, -2 * u, 21 * u, 2.6 * u, 18 * u)), mix(c, [1, 1, 1], .45), { gloss: .4 });      /* a cap with a propeller */
+            put("ball", chain(at, M.at(0, -21 * u, 0, 2 * u, 5 * u, 2 * u)), [1, 1, 1], { gloss: .4 }); const a = st.calm ? .5 : st.t * 5 + i; for(const q of [-1, 1]) put("ball", chain(at, M.at(0, -26 * u, 0), M.ry(a), M.at(q * 10 * u, 0, 0, 10 * u, 2.2 * u, 4.4 * u)), GAY[(hue + (q > 0 ? 4 : 1)) % 5], { gloss: .5 }); put("ball", chain(at, M.at(0, -26 * u, 0, 3 * u)), [1, 1, 1], { gloss: .6 }); }
+          else { put("hat", chain(M.at(x0 + eye * u, hy, z + 5 * u), M.rz(i % 2 ? .10 : -.10), M.at(0, 0, 0, 34 * u, 40 * u, 34 * u)), GAY[(hue + 2) % 5], { gloss: .35 });
+          put("ball", chain(M.at(x0 + eye * u, hy, z + 5 * u), M.rz(i % 2 ? .10 : -.10), M.at(0, -41 * u, 0, 5.4 * u)), [1, 1, 1], { gloss: .1 }); }
         }
       });
 
@@ -184,7 +195,7 @@ export function birthday(world, place){
       let nth = 0;
       for(const b of world.querySelectorAll(".float")){
         const r = st.rect(b.firstChild), z = zb - R * .05 - (nth++ % 5) * R * .09, kb = st.k(z), q = r.w * .47 * kb, c = GAY[+b.dataset.c], x = st.wx(r.cx, z), y = st.wy(r.y + r.h * .44, z), sway = st.calm ? 0 : Math.sin(st.t * .9 + r.w + +b.dataset.c * 2) * .07; if(r.w < 3) continue;
-        const at = chain(M.at(x, y, z), M.rz(sway)); put("balloon", chain(at, M.at(0, 0, 0, q)), dim(c, .45), { gloss: .95, cast: false }); put("knot", chain(at, M.at(0, q * 1.18, 0, q * .13)), dim(c, .4), { gloss: .5, cast: false });
+        const at = chain(M.at(x, y, z), M.rz(sway)); put(["balloon", "heart", "star"][world.dataset.balloon | 0], chain(at, M.at(0, 0, 0, q)), dim(c, .45), { gloss: .95, cast: false }); put("knot", chain(at, M.at(0, q * 1.18, 0, q * .13)), dim(c, .4), { gloss: .5, cast: false });
         put("tail", chain(at, M.at(0, q * 1.24, 0), M.rz(st.calm ? 0 : Math.sin(st.t * .9 + r.w + +b.dataset.c * 2 - .9) * .10), M.at(0, 0, 0, q * 1.75)), dim([1, 1, 1], .4), { gloss: .2, glow: .12 * (1 - dusk), cast: false });      /* one string: it was five bits of one, and looked it */
       }
       for(const e of world.querySelectorAll(".scrap")){ const r = st.rect(e), z = zc, q = r.w * .5 * st.k(z); if(q > .5) put("dot", M.at(st.wx(r.cx, z), st.wy(r.cy, z), z, q, q * .8, q * .3), GAY[+e.dataset.c], { gloss: .8, cast: false }); }

@@ -27,6 +27,7 @@ import * as L from "./learn.js";
 import { makeAsk } from "./ask.js";
 import { makeFish } from "./fish.js";
 import { makeDeep } from "./deep.js";
+import { funny, play } from "./silly.js";
 import { listening, wordFor, friend, jiggle, picture, suitFor } from "./art.js";
 
 /* Soap-bubble colours: sunshine, coral, mint, lavender, sky, peach, blossom. */
@@ -200,7 +201,7 @@ export function makePop(app){
   async function dive(){
     const me = life, d = await makeDeep();
     if(!d || me !== life || app.state.flat) return;
-    deep = d; deep.clear(); deep.ready(app.state.set);
+    deep = d; deep.wear(field.dataset); deep.clear(); deep.ready(app.state.set);
     field.prepend(deep.canvas);
     paint(0);
     if(deep) field.classList.add("deep");
@@ -508,6 +509,7 @@ export function makePop(app){
     let gone = null;
     return {
       name(){ jiggle(f, app.reduced); },
+      silly: joke => play(f, joke, app.reduced),
       word(){ if(suit) f.classList.add("dressed"); else el.insertAdjacentHTML("beforeend", picture(wordFor(ch))); },
       /* into the row. Resolves when it has landed */
       away(){
@@ -581,7 +583,7 @@ export function makePop(app){
 
     burst(b, true);
     S.sparkle();
-    const it = meet(b.ch, b);
+    const it = meet(b.ch, b), joke = funny(q.how);
     asked.show(null);
     const sound = bySound;
     choose();
@@ -596,6 +598,7 @@ export function makePop(app){
       V.wait(app.reduced ? 0 : 1300)
     ]).then(async () => {
       if(me !== life) return;
+      if(joke && !live){ await it.silly(joke); if(me !== life) return; }
       if(caught + 1 >= ROW){ await V.wait(250); await it.away(); if(me === life) await celebrate(); if(me === life) app.roundOver("pop"); return; }
       setTimeout(it.away, 250);
       if(me === life && !live) soon(ASK_AFTER);      /* unless he has asked for it already */
@@ -684,7 +687,7 @@ export function makePop(app){
       drawRow();
       asked.show(null);
       choose();
-      app.show("pop");
+      app.show("pop"); app.wear("pop", field);
       fill();
       /* after layout: fill() ran before the browser sized the field */
       requestAnimationFrame(() => { if(app.state.still || app.reduced) settle(); });

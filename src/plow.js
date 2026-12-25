@@ -27,7 +27,8 @@ import { makeAsk } from "./ask.js";
 import { friend, jiggle, suitFor, HUES, GLYPH, lineOf, listening } from "./art.js";
 import { tell } from "./tell.js";
 import { real, stageNow } from "./stage.js";
-import { snowfield } from "./snow.js";
+import { snowfield, COATS } from "./snow.js";
+import { funny, play } from "./silly.js";
 import { road, pull, guide, AHEAD } from "./road.js";
 
 const MANY = 3;                       /* letters to a round: a snowman has three balls */
@@ -39,7 +40,7 @@ export function makePlow(app){
   const world = app.$("#plow"), ask = listening(app.$("#plowAsk"));
   let life = 0, phase = "", hues = 0, geo = null, seen = "";
   let picks = [], out = [], plot = null, man = null;
-  let target = null, last = null, sound = false, live = false, unanswered = 0;
+  let target = null, last = null, sound = false, live = false, unanswered = 0, joke = "";
   const q = makeAsk(app, V.mayStop);
   let askT = 0, idleT = 0, shows = 0, voice = null, raf = 0, was = 0;
   const fingers = new Set();
@@ -148,7 +149,7 @@ export function makePlow(app){
   /* ---------- 2. flump ---------- */
   async function found(b){
     const me = life; phase = "fall"; live = false; clearTimeout(askT);
-    app.state.round++; last = target; app.save(); ask.show(null); S.sparkle();
+    app.state.round++; last = target; app.save(); ask.show(null); S.sparkle(); joke = funny(q.how);
     for(const x of picks) if(x !== b){ x.classList.add("away"); setTimeout(() => x.remove(), 420); }
     picks = []; b.classList.remove("pick", "hint"); b.style.animationDelay = ""; b.classList.add("plot"); plot = b;
     hop(b, middle());
@@ -222,6 +223,7 @@ export function makePlow(app){
     /* it was saying its name as he drove: it gets to the end of that first */
     const heard = V.done().then(() => here(me) && tell(b.firstChild, ch, { word: app.state.sayWord, here: () => here(me) }));
     await Promise.all([heard, V.wait(2200)]); if(!here(me)) return;
+    await play(b.firstChild, joke, app.reduced); if(!here(me)) return;
     /* and home with it, while the snowman gets another ball */
     const n = out.push(b); plot = null; job = null; b.classList.remove("plot", "free"); b.classList.add("home"); hop(b, slot(n - 1)); S.hop();
     await V.wait(app.reduced ? 0 : HOP * .7); if(!here(me)) return;
@@ -280,7 +282,7 @@ export function makePlow(app){
     const s = 30 * k * (1 + truck.up * .10), box = (c, x, y, w, h, r) => { g.fillStyle = c; g.beginPath(); g.roundRect(x * s, y * s, w * s, h * s, r * s); g.fill(); };
     g.save(); g.translate(truck.x, truck.y); g.rotate(truck.a); g.translate(-.62 * s, 0); g.fillStyle = "rgba(60,90,130,.22)"; g.beginPath(); g.roundRect(-.52 * s, -.22 * s + truck.up * 8, 1.1 * s, .62 * s, .1 * s); g.fill();
     for(const x of [-.36, .22]) for(const y of [-.34, .22]) box("#33302e", x, y, .24, .12, .04);
-    box("#f4f1ea", -.50, -.27, .56, .54, .06); box("#c9b48a", -.44, -.20, .44, .40, .10); box("#e2453d", .06, -.27, .42, .54, .10); box("#9fd3ea", .30, -.21, .10, .42, .04); box("#ffc21f", .14, -.07, .12, .14, .06); box("#ffc93a", .54, -.42, .13, .84, .05); g.restore();
+    box("#f4f1ea", -.50, -.27, .56, .54, .06); box("#c9b48a", -.44, -.20, .44, .40, .10); box(COATS[world.dataset.truck | 0][0], .06, -.27, .42, .54, .10); box("#9fd3ea", .30, -.21, .10, .42, .04); box("#ffc21f", .14, -.07, .12, .14, .06); box("#ffc93a", .54, -.42, .13, .84, .05); g.restore();
   }
   /* the arrows on the road ahead of him, walking the way it goes: x, y, which way, how clear */
   function arrows(){
@@ -327,7 +329,7 @@ export function makePlow(app){
   const run = on => { cancelAnimationFrame(raf); was = 0; if(on) raf = requestAnimationFrame(step); };
 
   return {
-    enter(){ life++; app.show("plow"); begin(); run(true); sent = -1; down(); down = real(app, "plow", world, solid); },
+    enter(){ life++; app.show("plow"); app.wear("plow", world); begin(); run(true); sent = -1; down(); down = real(app, "plow", world, solid); },
     freeze(){ V.hush(); clearTimeout(askT); clearTimeout(idleT); fingers.clear(); voice && voice.stop(); },
     thaw(){ if(phase === "find"){ unanswered = 0; soon(1200); } else if(phase === "plow"){ shows = 0; wait_(2600); } },
     leave(){ down(); run(false); life++; phase = ""; truck.trip = null; clear(); }
