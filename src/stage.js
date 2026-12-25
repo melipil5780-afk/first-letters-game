@@ -68,10 +68,22 @@ precision mediump float; void main(){}`;
 /* What things are made of. vC.a says which:
    0 painted  1 the ground outside  2 bathroom tiles  3 wood  4 bath water
    5 leaves   6 sponge  7 stone blocks  8 plaster  9 card  10 a hillside
-   11 floorboards  12 a spotted tablecloth  13 wallpaper  14 a sandy path */
+   11 floorboards  12 a spotted tablecloth  13 wallpaper  14 a sandy path  15 snow, with a letter under it */
 const SOLID_F = LOOK + LIGHT + `
 in vec3 vP, vN, vO; flat in vec4 vC, vM; out vec4 o;
 uniform vec3 uG1, uG2, uG3, uG4; uniform vec4 uTrack, uEdge; uniform float uRoll, uSea, uUnit;
+/* the letter in the snow: where it is and how big; how deep the dip over it, how much of it has melted; its colour; how far it is to its edge, and what he has cleared */
+uniform vec4 uPlot; uniform vec2 uHow; uniform vec3 uRoad; uniform sampler2D uField, uDone;
+float edge(vec2 u){ return texture(uField, (u - vec2(-30., 0.)) / vec2(160., 140.)).r; }
+float bare(vec2 u, float d){ return max(texture(uDone, u / vec2(100., 130.)).r, uHow.y) * smoothstep(-3., -.4, d); }
+float deep(vec2 u){                                                /* how high the snow lies there, in letter units */
+  float h = noise(u * .035 + 3.) * 7. + noise(u * .16) * 1.5 + noise(u * .55) * .35;
+  if(uPlot.w < .5) return h;
+  float d = edge(u), b = texture(uDone, u / vec2(100., 130.)).g * (1. - uHow.y);
+  h -= uHow.x * 6.5 * smoothstep(-3.5, 3.5, d);
+  h += b * 3.6 * smoothstep(-15., -7., d) * smoothstep(-1.8, -5., d);      /* what the blade pushed aside */
+  return mix(h, -6., bare(u, d));
+}
 void main(){
   vec3 n = normalize(vN), c = lin(vC.rgb), view = normalize(vec3(uCam.xy, -uCam.z) - vP);
   float gloss = vM.x, glow = vM.y, kind = vC.a; bool flat_ = false;
@@ -141,6 +153,17 @@ void main(){
     vec2 g = vec2(vP.x + uRoll, vP.z) / uUnit; c *= .86 + .16 * noise(g * 5.) + .10 * noise(g * 21.);
   } else if(kind == 13.){                                          /* striped paper on the wall */
     float l = abs(fract(vP.x / uUnit * .8) - .5); c *= mix(1., .90, smoothstep(.24, .26, l)) * (.98 + .04 * noise(vP.xy / uUnit * 12.));
+  } else if(kind == 15.){                                          /* deep snow, and the road under it */
+    vec2 u = (vP.xy - uPlot.xy) / uPlot.z; float e = .7, d = uPlot.w > .5 ? edge(u) : -24., b = uPlot.w > .5 ? bare(u, d) : 0., h = deep(u);
+    vec2 g = vec2(deep(u + vec2(e, 0.)) - deep(u - vec2(e, 0.)), deep(u + vec2(0., e)) - deep(u - vec2(0., e))) / (2. * e);
+    vec2 to = normalize(uSun.xy); float wall = d > -13. ? max(max(deep(u + to * 2.5) - 2.5, deep(u + to * 5.) - 5.), deep(u + to * 8.) - 8.) - h : 0.;
+    vec3 sn = normalize(vec3(-g * .85, -1.));
+    float glint = step(.9965, hash(floor(vP.xy / uUnit * 26.))) * step(.45, noise(vP.xy / uUnit * 2.));
+    c = c * mix(vec3(1.), vec3(.80, .89, 1.02), smoothstep(-.5, -5.5, h - noise(u * .035 + 3.) * 7.)) + glint * .5; if(uPlot.w > .5) c *= mix(vec3(1.), vec3(.74, .85, 1.), uHow.x * .75 * smoothstep(-1., 4., d));
+    vec2 dg = uPlot.w > .5 ? vec2(edge(u + vec2(1.2, 0.)) - edge(u - vec2(1.2, 0.)), edge(u + vec2(0., 1.2)) - edge(u - vec2(0., 1.2))) / 2.4 : vec2(0.);
+    float brim = 1. - smoothstep(0., 6., d);
+    c = mix(c, uRoad * (.94 + .10 * noise(u * .9)), b); n = normalize(mix(sn, normalize(vec3(-dg * brim * .9, -1.)), b));
+    c *= 1. - .42 * smoothstep(.2, 4.5, wall); gloss = mix(.10, .55, b);
   } else if(kind == 8.){
     c *= .955 + .06 * noise(vP.xy / uUnit * 3.) + .03 * noise(vP.xy / uUnit * 19.);
   }
@@ -673,7 +696,7 @@ async function begin(){
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; only = null; quit(); });
 
   const st = {
-    W: 0, H: 0, t: 0, dt: 0, F: 1, cx: 0, cy: 0, dx: 0 /* everything stands this much further to the right: how a scene goes along a road */, mesh, remesh, put, glyph, drawing, emoji, canvas,
+    snow: null, W: 0, H: 0, t: 0, dt: 0, F: 1, cx: 0, cy: 0, dx: 0 /* everything stands this much further to the right: how a scene goes along a road */, mesh, remesh, put, glyph, drawing, emoji, canvas,
     sun: [-.45, -.80, -.40], sunC: [1.05, .98, .84], skyC: [.50, .58, .68], gndC: [.34, .33, .28],
     fog: [1, 1, 1, 1], fogAt: [0, 0], sky: [[.6, .8, 1], [.9, .95, 1], [.9, .95, 1]], orb: [0, 0, 0, 0], orbC: [1, .9, .6], stars: 0, room: 0,
     look: { c: [0, 0, 0], w: 1000, d: 2000 }, soft: 1.2, ground: { a: [0, 0, 0], b: [0, 0, 0], track: [0, 1, 0, 0], roll: 0, sea: 0 }, unit: 100,
@@ -732,6 +755,7 @@ async function begin(){
   }
   function solids(p, casting){
     const f = use(p); f("uCast", casting ? 1 : 0);
+    if(p.u.uField){ const s = st.snow; gl.uniform1i(p.u.uField, 8); gl.uniform1i(p.u.uDone, 9); tex(8, s && s.glyph); tex(9, s && s.done); f("uPlot", ...(s ? s.at : [0, 0, 1, 0])); f("uHow", s ? s.dent : 0, s ? s.melt : 0); f("uRoad", ...(s ? s.col.map(v => Math.pow(v, 2.2)) : [0, 0, 0])); }
     const g = st.ground; f("uG1", ...g.a); f("uG2", ...g.b); f("uTrack", ...g.track); f("uRoll", g.roll); f("uSea", g.sea); const old = g.old; f("uEdge", ...(old ? old.edge : [0, 0, 0, 0])); if(old){ f("uG3", ...old.a); f("uG4", ...old.b); }
     for(const m of meshes.values()) if(m.used && !(casting && m.still)){ gl.bindVertexArray(m.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, m.used); }
   }
@@ -770,7 +794,7 @@ async function begin(){
   function frame(dt){
     if(lost || !host || !size()) return;
     const r = host.getBoundingClientRect(); box = { left: r.left + host.clientLeft, top: r.top + host.clientTop };
-    st.dt = dt; t += dt; st.room = 0; st.stars = 0; st.t = t; touched.left -= dt;
+    st.dt = dt; t += dt; st.snow = null; st.room = 0; st.stars = 0; st.t = t; touched.left -= dt;
     for(const m of meshes.values()){ m.used = 0; m.still = 0; } faces = []; puffs = [];
     st.dx = 0; scene.frame(st, dt); render();
   }

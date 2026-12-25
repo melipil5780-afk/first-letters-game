@@ -14,6 +14,7 @@ import * as P         from "./path.js";
 import { opening }    from "./open.js";
 import { makePeek }   from "./peek.js";
 import { makeParty }  from "./party.js";
+import { makePlow }   from "./plow.js";
 import { makeArrive } from "./arrive.js";
 
 const $ = sel => document.querySelector(sel);
@@ -48,7 +49,7 @@ const app = {
     hist: {},
     round: 0,
     path: P.fresh(),          /* where he is on it, what he likes best, and how tall his tree is: path.js */
-    choose: 2,                /* places he chooses between: 2, 3 or all five */
+    choose: 2,                /* places he chooses between: 2, 3 or all six */
     minutes: P.USUAL,         /* of playing in a day, then the letters go to sleep. 0: they never do */
     lastDay: "",              /* so a new day counts once, not once per tap */
     firstOfSession: true,
@@ -72,7 +73,7 @@ const app = {
 const host = $("#scHome"), tiles = [...host.querySelectorAll("[data-game]")], pal = $("#pal"), night = $("#night");
 let openFrom = 0, settleBy = 0;      /* until when a tap on the path chooses nothing */
 let arriving = null,          /* he has just come from a game: { walk, seen: the places that were there before } */
-    every = false;            /* all five and no bedtime, whatever the settings say: for the tests */
+    every = false;            /* all six and no bedtime, whatever the settings say: for the tests */
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-"); };      /* his day, not Greenwich's: toISOString() started tomorrow at suppertime */
 const asleep = () => !every && P.over(app.state.path, app.state.minutes);
 let arrived = 0;
@@ -163,7 +164,8 @@ try {
     s.parcelDay = p.parcelDay || "";
     s.tiredOn = p.tiredOn || ""; s.forgive = p.forgive !== false; s.rest = p.rest ? { calm: p.rest.calm | 0 } : null;
     s.path = P.load(p.path);
-    s.choose = P.CHOICES.includes(p.choose) ? p.choose : 2; s.minutes = P.minutes(p);
+    s.choose = P.CHOICES.includes(p.choose) ? p.choose : p.choose === 5 ? P.GAMES.length : 2;      /* 5 was all of them, until there were six */
+    s.minutes = P.minutes(p);
     s.started = !!p.started;
     /* Everything before then was a grown-up trying it out, and she asked for it to start
        from the beginning. Once, and the old progress is put aside, not thrown away. */
@@ -197,7 +199,8 @@ const games = {
   train:  makeTrain(app),
   wash:   makeWash(app),
   peek:   makePeek(app),
-  party:  makeParty(app)
+  party:  makeParty(app),
+  plow:   makePlow(app)
 };
 const parcel = games.arrive = makeArrive(app);
 let playing = null, sitting = false;

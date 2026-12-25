@@ -7,8 +7,11 @@
  *
  *   - His favourite is learned from what he plays, never typed in or guessed from his age.
  *   - "Next" means new, not harder. How hard the letters are is learn.js's business.
- *   - Not in the mood for the next thing? After he has walked past it twice, it is
- *     something else, and it comes round again later.
+ *   - "Next" is never a place he saw a moment ago. He used to start with bubbles and the
+ *     train, play the train, and be shown the train and bubbles: the same two. And one he
+ *     walked past stood there again. Now it goes to the back, and comes round later.
+ *   - Twice in a row, and that game has a turn off: both ways lead somewhere else, and after
+ *     that it is back. A boy who only ever took the train would never have been anywhere else.
  *   - One of the places is always a game where he finds letters. After the bath or the
  *     doors, where nothing is asked, all of them are.
  *   - They change sides after every round. Boys of three tap a side as well as a thing: one
@@ -19,25 +22,26 @@
  *     then it is night: no countdown and no warning, which are harder on a small child than
  *     an end that simply comes (docs/teaching-model.md, 6e).
  *   - A round he leaves half way changes nothing: the same places are there. */
-export const GAMES = ["pop", "train", "party", "wash", "peek"];
-export const FINDS = ["pop", "train", "party"];
-export const CHOICES = [2, 3, 5], MINUTES = [5, 10, 15, 20, 30, 0], USUAL = 10;      /* 0: no bedtime */
+export const GAMES = ["pop", "train", "plow", "party", "wash", "peek"];
+export const FINDS = ["pop", "train", "party", "plow"];
+export const CHOICES = [2, 3, 6], MINUTES = [5, 10, 15, 20, 30, 0], USUAL = 10;      /* 0: no bedtime */
 const finds = g => FINDS.includes(g);
 
 const FADE = .9,         /* what he played long ago counts for less: he is three, it changes */
-      CLEAR = .5,        /* and a new favourite has to be clearly ahead, or the places would keep swapping */
-      SHY = 2;           /* this many times walked past, and it is something else */
+      ROW = 2,           /* this many times running, and it rests for one round */
+      CLEAR = .5;        /* and a new favourite has to be clearly ahead, or the places would keep swapping */
 
-export const fresh = () => ({ day: "", step: 0, used: 0, been: [], line: [...GAMES], score: {}, fav: "", last: "", shy: 0, side: 0, tree: 0, grew: "" });
+export const fresh = () => ({ day: "", step: 0, used: 0, been: [], line: [...GAMES], score: {}, fav: "", last: "", had: [], row: 0, side: 0, tree: 0, grew: "" });
 
 /* what was saved, or as much of it as makes sense */
 export function load(p){
   const s = fresh(); if(!p || typeof p !== "object") return s;
   for(const k of ["day", "grew"]) if(typeof p[k] === "string") s[k] = p[k];
-  for(const k of ["step", "used", "shy", "side", "tree"]) s[k] = Math.max(0, p[k] | 0);
+  for(const k of ["step", "used", "row", "side", "tree"]) s[k] = Math.max(0, p[k] | 0);
   for(const k of ["fav", "last"]) if(GAMES.includes(p[k])) s[k] = p[k];
-  if(Array.isArray(p.line)) s.line = [...new Set([...p.line.filter(g => GAMES.includes(g)), ...GAMES])];
+  if(Array.isArray(p.line)){ const had = [...new Set(p.line.filter(g => GAMES.includes(g)))]; s.line = [...GAMES.filter(g => !had.includes(g)), ...had]; }      /* a game that is new since then comes first: he has never seen it */
   if(Array.isArray(p.been)) s.been = p.been.filter(g => GAMES.includes(g)).slice(-9);
+  if(Array.isArray(p.had)) s.had = p.had.filter(g => GAMES.includes(g)).slice(0, 3);
   for(const g of GAMES){ const v = p.score && Number(p.score[g]); if(v > 0 && v < 1e3) s.score[g] = v; }
   return s;
 }
@@ -54,27 +58,26 @@ const best = (p, of) => [...of].sort((a, b) => (p.score[b] || 0) - (p.score[a] |
    want it again and it is not one of them } */
 export function offer(p, many = 2){
   if(many >= GAMES.length) return { places: [...GAMES], next: "", back: "" };
-  const calm = p.last && !finds(p.last), ok = g => !calm || finds(g);
-  const fav = p.fav || GAMES[0], first = ok(fav) ? fav : best(p, FINDS);
-  const line = p.line.filter(g => g !== first && ok(g)), places = [first, finds(first) ? line[0] : line.find(finds)];
+  const calm = p.last && !finds(p.last), rests = p.row >= ROW ? p.last : "", ok = g => g !== rests && (!calm || finds(g));
+  /* the ones he has not just seen come first. `had` is what was there last time */
+  const unseen = l => [...l.filter(g => !p.had.includes(g)), ...l.filter(g => p.had.includes(g))];
+  const fav = p.fav || GAMES[0], first = ok(fav) ? fav : fav === rests ? unseen(p.line.filter(ok)).find(finds) : best(p, FINDS);
+  const line = unseen(p.line.filter(g => g !== first && ok(g))), places = [first, finds(first) ? line[0] : line.find(finds)];
   if(many > 2) places.push(p.last && ok(p.last) && !places.includes(p.last) ? p.last : line.find(g => !places.includes(g)));
   const next = places[1], turn = many > 2 ? [0, 1, 2, 0, 2, 1][p.side % 6] : p.side % 2; places.push(...places.splice(0, turn));
-  return { places, next, back: p.last && finds(p.last) && !places.includes(p.last) ? p.last : "" };
+  return { places, next, back: p.last && ok(p.last) && finds(p.last) && !places.includes(p.last) ? p.last : "" };
 }
 
 /* He has played a round of it, to the end. */
 export function finished(p, game, many = 2){
   if(!GAMES.includes(game)) return;
-  const next = offer(p, many).next, last = g => { p.line = [...p.line.filter(x => x !== g), g]; };
-  if(many < GAMES.length){
-    if(game === next) p.shy = 0;
-    else if(++p.shy >= SHY){ last(next); p.shy = 0; }
-  }
-  last(game);
+  const { places } = offer(p, many), last = g => { p.line = [...p.line.filter(x => x !== g), g]; };
+  if(many < GAMES.length) places.forEach(last);      /* what he was shown goes to the back, taken or not */
+  last(game); p.had = many < GAMES.length ? [...places] : [];
   for(const g in p.score) p.score[g] *= FADE;
   p.score[game] = (p.score[game] || 0) + 1;
   const top = best(p, GAMES); if(!p.fav || p.score[top] > (p.score[p.fav] || 0) + CLEAR) p.fav = top;
-  p.been = [...p.been.slice(-8), game]; p.last = game; p.step++; p.side = (p.side + 1) % 6;      /* 6 goes into twos and threes */
+  p.row = game === p.last ? p.row + 1 : 1; p.been = [...p.been.slice(-8), game]; p.last = game; p.step++; p.side = (p.side + 1) % 6;      /* 6 goes into twos and threes */
 }
 
 /* `ms` of playing, whole seconds of it: the rest waits for next time */

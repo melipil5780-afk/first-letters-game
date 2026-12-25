@@ -143,6 +143,7 @@ export function landed(where){
   if(where === "pop" || where === "wash"){ plop(where === "wash" ? 3 : 0); splash(); }
   else if(where === "train") toot();
   else if(where === "party") sparkle();
+  else if(where === "plow") flump();
   else clunk();
 }
 
@@ -166,4 +167,22 @@ export function blow(){
 export function munch(){
   const c = ctx(); if(!c) return; const t = c.currentTime;
   hiss(c, t, 0.06, 0.20, "bandpass", 900, .9); hiss(c, t + .07, 0.05, 0.13, "bandpass", 640, .9);
+}
+
+/* the snow: under a blade, a heap of it coming down, and the plow's little horn */
+export function crunch(){
+  const c = ctx(); if(!c) return; const t = c.currentTime;
+  hiss(c, t, 0.10, 0.10, "bandpass", 1500 + Math.random() * 500, .8); hiss(c, t + .02, 0.09, 0.08, "lowpass", 480);
+}
+export function whoosh(){
+  const c = ctx(); if(!c) return;
+  hiss(c, c.currentTime, 0.45, 0.10, "bandpass", 900, .5);
+}
+export function flump(){
+  const c = ctx(); if(!c) return; const t = c.currentTime;
+  tone(c, t, 130, 48, 0.24, 0.34); hiss(c, t, 0.30, 0.22, "lowpass", 620);
+}
+export function beep(){
+  const c = ctx(); if(!c) return; const t = c.currentTime;
+  for(const at of [0, .17]) for(const f of [392, 494]) tone(c, t + at, f, f, 0.11, 0.09, "triangle");
 }

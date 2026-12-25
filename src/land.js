@@ -17,6 +17,7 @@ import { MAKE as RAIL } from "./rail.js";
 import { MAKE as CAKE } from "./cake.js";
 import { outline as doorway } from "./doors.js";
 import { friend } from "./art.js";
+import { PLOW, plowTruck } from "./snow.js";
 
 const H2 = Math.PI / 2, DARK = rgb("#3b352e"), BRASS = rgb("#f3cd62"), WOOD = rgb("#8a6440"), WHITE = [.97, .97, .96], IRON = rgb("#8b8f96"), RED = rgb("#dd5347"), GOLD = rgb("#ffb52e");
 const ARCH = [.32, .43, .15], outline = (w, h, r, inn = 0) => doorway(w * 1000, h * 1000, r * 1000, inn * 1000).map(p => [p[0] / 1000, p[1] / 1000]);      /* it counts in whole pixels */
@@ -132,7 +133,7 @@ export function kit(S){
 }
 
 /* what stands where, from the front of it to the middle */
-const DEEP = { pop: .40, train: .46, wash: .34, peek: .34, party: .44 }, HUE = { pop: 328, train: 28, wash: 205, peek: 145, party: 268 };
+const DEEP = { pop: .40, train: .46, wash: .34, peek: .34, party: .44, plow: .40 }, HUE = { pop: 328, train: 28, wash: 205, peek: 145, party: 268, plow: 4 };
 
 /* way: what the path has to show. { late: how low the sun is, tree: how tall, walk: he has just
    come from a game, past: the games he rides past then, the latest first, view: what it looks like here,
@@ -206,7 +207,7 @@ export function meadow(host, letters, last = "pop", way = {}){
     const off = (x, z) => Math.min(...line.map(p => Math.hypot(p[0] - x, p[1] - z))) / wide;
     for(const line of lines) for(let i = 0; i < line.length; i++) for(const e of [-1, 1]) if(r() < .42 && !at.some(q => Math.hypot(line[i][0] - q.X, line[i][1] - q.z) < q.S * .56) && !(home && Math.hypot(line[i][0] - home.at[0], line[i][1] - home.at[1]) < wide * 3)){ const p = line[i], q = line[Math.min(line.length - 1, i + 1)], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, k = wide * (1.12 + r() * .2); stuff.push({ what: "stone", x: p[0] - dz / l * e * k, z: p[1] + dx / l * e * k, s: wide * (.13 + r() * .13), r: r(), n: r() }); }
     /* the sheep waits on the nearest open patch of grass: not in front of a game, a name or the button */
-    const TOP = { pop: .30, train: .08, wash: .10, peek: .02, party: .02 }, sw = at[0].r.w * (fork ? .36 : .46), sh = at[0].r.w * (fork ? .30 : .38), spot = [];
+    const TOP = { pop: .30, train: .08, wash: .10, peek: .02, party: .02, plow: .10 }, sw = at[0].r.w * (fork ? .36 : .46), sh = at[0].r.w * (fork ? .30 : .38), spot = [];
     const keep = home ? [...at, { r: { x: home.r.x - 6, y: home.r.y, w: home.r.w * (pal ? 2.35 : 1) + 12, h: home.r.h, b: home.r.b + 10 } }, { r: { x: end.sx - end.h * .36, y: end.sy - end.h, w: end.h * .72, h: end.h, b: end.sy + 4 } }] : at;
     for(let sy = st.H * .24; sy < st.H * .985; sy += st.H * .02) for(let sx = sw * .6; sx < st.W - sw * .55; sx += st.W * .02)
       if(keep.every(p => sx + sw / 2 < p.r.x + p.r.w * .03 || sx - sw / 2 > p.r.x + p.r.w * .97 || sy < p.r.y + p.r.h * TOP[p.game] || sy - sh > p.r.b)) spot.push([sx, sy]);
@@ -240,7 +241,7 @@ export function meadow(host, letters, last = "pop", way = {}){
     /* along the top, where the meadow goes over the hill */
     for(let i = pan ? -9 : 0; i < 9; i++){ const z = far * (.95 + r() * .04); put("tree", st.cx + ((i + r() * .6) / 8.4 - .5) * st.W * st.k(z) * 1.1, z, u * (.26 + r() * .12) * st.k(z), i + 9, false); }
   }
-  /* ---------- the five places. B is where it stands, one wide ---------- */
+  /* ---------- the six places. B is where it stands, one wide ---------- */
   const PLACE = {
     pop(p, B, on, s){
       on(m("disc"), M.at(0, -.010, 0, .455, 1, .375), rgb("#3fb4dc"), { kind: 4, gloss: .9, cast: false });
@@ -316,6 +317,22 @@ export function meadow(host, letters, last = "pop", way = {}){
       on(m("soft"), M.at(0, -.010, front - .09, .30, .03, .15), STONE[0], { gloss: .1 });
       if(e > .12) who_(0, -.034, front - .020, .285, { on: null, thick: 5 });
     },
+    plow(p, B, on, s){
+      const O = { gloss: .10 }, r = dice(31), N = n => st.mesh("snow_" + n, PLOW[n]);
+      /* a patch of winter, deep and soft */
+      on(m("ball"), M.at(0, .030, 0, .50, .125, .43), WHITE, O); for(let i = 0; i < 18; i++){ const a = i / 18 * 6.283 + r() * .2, k = .070 + r() * .050; on(m("ball"), M.at(Math.cos(a) * .44, .004, Math.sin(a) * .37, k * 1.3, k * .62, k), WHITE, O); }
+      for(const [x, z, h] of [[-.05, .25, .56], [-.23, .19, .42]]){ on(N("stick"), M.at(x, -.06, z, .026, .14, .026), rgb("#8a6040")); for(const [y, w, t] of [[.12, .30, .38], [.34, .24, .34], [.56, .17, .32]]){ on(N("cone"), M.at(x, -.05 - y * h, z, w * h, t * h * 1.4, w * h), rgb("#4c9a7d"), { gloss: .05 }); on(N("cone"), M.at(x, -.05 - (y + t * .45) * h, z, w * h * .72, t * h, w * h * .72), WHITE, O); } }
+      /* the snowman he is going to build */
+      const X = .27, Z = .17; for(const [y, k] of [[.20, .165], [.44, .120], [.61, .088]]) on(m("ball"), M.at(X, -y, Z, k), WHITE, { gloss: .12 });
+      for(const e of [-1, 1]) on(m("dot"), M.at(X + e * .032, -.63, Z - .082, .014), DARK, { gloss: .6 }); on(N("cone"), chain(M.at(X, -.60, Z - .080), M.rx(H2 * .92), M.at(0, 0, 0, .020, .095, .020)), rgb("#f0862b"));
+      on(N("wheel"), M.at(X, -.535, Z, .098, .05, .098), RED, O); on(N("wheel"), M.at(X, -.675, Z, .087, .035, .087), rgb("#2f86c9"), O); on(m("ball"), M.at(X, -.69, Z, .073, .066, .073), rgb("#2f86c9"), O); on(m("dot"), M.at(X, -.765, Z, .026), WHITE, O);
+      /* the plow, at work: forwards, and back for another go */
+      const g = st.calm ? .3 : st.t * .9, go = Math.sin(g), down = Math.cos(g) > 0, q = .335, t = chain(M.at(-.05 + go * .085, -.105, -.17 - go * .040), M.ry(.42), M.rz(-.02), M.at(0, 0, 0, q)); p.arm = (p.arm || 0) + ((down ? 0 : 1) - (p.arm || 0)) * Math.min(1, (st.dt || 0) * 5);
+      plowTruck((n, a, c, o) => on(N(n), chain(t, a), c, o), go * 26, p.arm, .5 + wave(7) * .5);
+      for(let i = 0; i < 9; i++){ const k = .038 + r() * .030; on(m("ball"), M.at(.29 + r() * .11 + go * .012, -.075 - r() * .035, -.38 + i * .034, k), WHITE, O); }
+      if(down && !st.calm) for(let i = 0; i < 6; i++){ const a = (st.t * 1.6 + i / 6) % 1; puff(.27 + a * .14, -.13 - a * (1 - a) * .5, -.36 + i * .05, .018 * (1 - a * .5), WHITE, .9, 2); }
+      who_(-.35, -.050, -.22, .34);
+    },
     party(p, B, on, s){
       on(cake("stick"), M.at(0, -.02, 0, .30, .10, .28), rgb("#9fb8c8")); on(m("cloth"), M.at(0, .10 - .055, 0, 1, 1.25, .90), rgb("#bfe6f5"), { kind: 0, gloss: .06 });
       const top = -.335; on(cake("plate"), M.at(.05, top - .035, .03, .285, .11, .285), WHITE, { gloss: .85 });
@@ -332,7 +349,7 @@ export function meadow(host, letters, last = "pop", way = {}){
   /* where it comes down in each of them, in the same measure as PLACE */
   const LAND = {
     pop: () => [.02, .11, -.05], train: () => { const b = (st.calm ? -1.1 : -st.t * .52) + .80; return [Math.cos(b) * .405, -.155, Math.sin(b) * .405 * .92]; },
-    wash: () => [.20, -.235, -.10], peek: () => [.03, -.03, -.38], party: () => [.17, -.01, -.47]
+    wash: () => [.20, -.235, -.10], peek: () => [.03, -.03, -.38], party: () => [.17, -.01, -.47], plow: () => [.30, -.09, -.34]
   };
   /* and what happens when it does: q runs from 0 to 1 */
   const drops = (n, x, y, z, q, wide, high, size, col, how) => { for(let i = 0; i < n; i++){ const a = i / n * 6.283 + (i % 3) * .2, v = .6 + (i * 7 % 5) * .12; puff(x + Math.cos(a) * q * wide * v, y - 4 * q * (1 - q * .93) * high * v, z + Math.sin(a) * q * wide * .7 * v, size * (.7 + (i * 5 % 4) * .2), typeof col === "function" ? col(i) : col, Math.min(1, (1 - q) * 3), how); } };
@@ -340,6 +357,7 @@ export function meadow(host, letters, last = "pop", way = {}){
     pop(q, on){ drops(26, .02, -.03, -.03, q, .42, .46, .030, [.72, .92, 1], 2); drops(14, .02, -.02, -.03, Math.min(1, q * 1.3), .26, .66, .022, [.93, .99, 1], 2); for(const d of [0, .25]) if(q > d) on(m("ring"), M.at(.02, -.030, -.03, .10 + (q - d) * .42, .7, (.10 + (q - d) * .42) * .8), [.90, .98, 1], { glow: .4, cast: false }); },
     wash(q){ drops(20, .17, -.40, -.02, q, .40, .34, .038, i => HUES[i % 4], 1); drops(18, .17, -.40, -.02, q, .34, .42, .026, [.72, .92, 1], 2); },
     train(q){ const [x, y, z] = LAND.train(); drops(12, x, y - .04, z, q, .30, .30, .050, [1, 1, 1], 0); drops(9, x, y - .04, z, q, .34, .46, .030, i => PARTY[i % 5], 3); },
+    plow(q){ drops(26, .30, -.06, -.34, q, .36, .34, .046, WHITE, 0); drops(14, .30, -.06, -.34, q, .26, .48, .026, WHITE, 2); },
     peek(q){ drops(12, .02, -.02, -.40, q, .34, .10, .050, [1, .97, .88], 0); drops(9, .02, -.30, -.40, q, .42, .30, .042, [1, .86, .40], 3); },
     party(q, on){ for(let i = 0; i < 34; i++){ const a = i * 2.4, v = .5 + (i * 7 % 6) * .12; on(m("box"), chain(M.at(.05 + Math.cos(a) * q * .62 * v, -.62 - 4 * q * (1 - q * .85) * .42 * v, -.20 + Math.sin(a) * q * .34 * v), M.rx(q * 9 + i), M.rz(q * 7 + i), M.at(0, 0, 0, .034, .022, .006)), PARTY[i % 5], { glow: .3, cast: false }); } }
   };

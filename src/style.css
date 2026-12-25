@@ -251,8 +251,7 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
    pictures are never cropped: two by two upright with the party at the end, five in a row on its side */
 .menu{--w:min((100vw - 42px)/2,(100dvh - 124px)/3/1.2,300px);flex:1 1 auto;display:grid;gap:14px;
   grid-template-columns:repeat(2,var(--w));justify-content:center;align-content:center}
-@media (min-aspect-ratio:1/1){.menu{--w:min((100vw - 114px)/5,(100dvh - 90px)/1.2,300px);grid-template-columns:repeat(5,var(--w))}.tile b{font-size:clamp(11px,1.6vw,22px)}}
-@media (max-aspect-ratio:1/1){.tile:last-child{grid-column:1/-1;justify-self:center;width:var(--w)}}
+@media (min-aspect-ratio:1/1){.menu{--w:min((100vw - 130px)/6,(100dvh - 90px)/1.2,300px);grid-template-columns:repeat(6,var(--w))}.tile b{font-size:clamp(11px,1.6vw,22px)}}
 .tile{position:relative;display:flex;flex-direction:column;justify-content:flex-start;aspect-ratio:5/6;padding:0;cursor:pointer;background:var(--card);
   border:5px solid var(--card);border-radius:28px;box-shadow:0 7px 0 #dccaa4,0 18px 26px rgba(30,60,30,.30);transition:transform .12s}
 .tile:active{transform:translateY(5px);box-shadow:0 2px 0 #dccaa4,0 8px 12px rgba(30,60,30,.30)}
@@ -261,7 +260,7 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 .shot img{display:block;width:100%;height:100%;transition:transform .25s;transform:scale(1.04)}
 .shot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px rgba(40,50,60,.10),inset 0 8px 14px rgba(20,40,60,.20)}
 .who{position:absolute;left:-4%;bottom:14.5%;width:49%;height:auto;pointer-events:none;transform-origin:50% 96%;filter:drop-shadow(3px 5px 5px rgba(20,30,40,.30));animation:hello 9s ease-in-out infinite;transition:translate .16s}
-.tile:nth-child(2) .who{animation-delay:1.6s}.tile:nth-child(3) .who{animation-delay:3.2s}.tile:nth-child(4) .who{animation-delay:4.8s}.tile:nth-child(5) .who{animation-delay:6.4s}
+.tile:nth-child(2) .who{animation-delay:1.6s}.tile:nth-child(3) .who{animation-delay:3.2s}.tile:nth-child(4) .who{animation-delay:4.8s}.tile:nth-child(5) .who{animation-delay:6.4s}.tile:nth-child(6) .who{animation-delay:.8s}
 .tile[data-game=wash] .who{width:72%;left:-9%;bottom:13%}.tile[data-game=party] .who{width:45%}
 .tile:active .who{translate:0 -7%}.tile:active .shot img{transform:scale(1.10)}
 .tile b{position:absolute;left:0;right:0;bottom:0;height:16%;display:flex;align-items:center;justify-content:center;color:var(--ink);
@@ -271,17 +270,17 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
    place itself. --x and --y are where its feet are, and the drawing stands it there. */
 #scHome{position:relative}
 #scHome.real{background:#8fd0ee}
-#scHome.real>.menu{opacity:1!important;position:absolute;inset:0;display:block;--w:min(46vw,21.5dvh)}
+#scHome.real>.menu{opacity:1!important;position:absolute;inset:0;display:block;--w:min(44vw,18.6dvh)}
 #scHome.real .tile{position:absolute;left:calc(var(--x) - var(--w)/2);bottom:calc(100% - var(--y));width:var(--w);height:calc(var(--w)*1.24 + var(--l));aspect-ratio:auto;--l:clamp(20px,3.6dvh,34px);background:none;border:0;border-radius:26px;box-shadow:none;transform:none;transition:none}
 #scHome.real :is(.shot,.who){display:none}
 #scHome.real .tile b{height:var(--l);font-size:clamp(15px,2.5dvh,25px);color:#fff;-webkit-text-stroke:5px #3d5a2c;paint-order:stroke fill;pointer-events:none}
-#scHome.real [data-game=pop]{--x:27%;--y:98%}#scHome.real [data-game=train]{--x:72%;--y:83%}#scHome.real [data-game=wash]{--x:27%;--y:67%}#scHome.real [data-game=peek]{--x:73%;--y:51%}#scHome.real [data-game=party]{--x:32%;--y:36%}
-@media (min-aspect-ratio:1/1){#scHome.real>.menu{--w:min(20vw,40dvh)}
+#scHome.real [data-game=pop]{--x:27%;--y:98%}#scHome.real [data-game=train]{--x:72%;--y:86.5%}#scHome.real [data-game=wash]{--x:27%;--y:73%}#scHome.real [data-game=peek]{--x:73%;--y:60.5%}#scHome.real [data-game=party]{--x:28%;--y:48%}#scHome.real [data-game=plow]{--x:71%;--y:35.5%}
+@media (min-aspect-ratio:1/1){#scHome.real>.menu{--w:min(18.5vw,38dvh)}
   #scHome.real .tile{--l:clamp(20px,6dvh,34px)}#scHome.real .tile b{font-size:clamp(15px,4.6dvh,27px)}
-  #scHome.real [data-game=pop]{--x:12%;--y:95%}#scHome.real [data-game=train]{--x:31%;--y:72%}#scHome.real [data-game=wash]{--x:50%;--y:95%}#scHome.real [data-game=peek]{--x:69%;--y:72%}#scHome.real [data-game=party]{--x:88%;--y:95%}}
+  #scHome.real [data-game=pop]{--x:11%;--y:95%}#scHome.real [data-game=train]{--x:27%;--y:70%}#scHome.real [data-game=wash]{--x:42.500%;--y:96%}#scHome.real [data-game=peek]{--x:58%;--y:70%}#scHome.real [data-game=party]{--x:73.500%;--y:96%}#scHome.real [data-game=plow]{--x:88.500%;--y:72%}}
 /* a tablet on its side is nearly square: three in front and two behind, and all of them bigger */
 @media (min-aspect-ratio:1/1) and (max-aspect-ratio:8/5){#scHome.real>.menu{--w:min(28vw,34dvh)}
-  #scHome.real [data-game=pop]{--x:16%;--y:97%}#scHome.real [data-game=train]{--x:32%;--y:55%}#scHome.real [data-game=wash]{--x:50%;--y:97%}#scHome.real [data-game=peek]{--x:68%;--y:55%}#scHome.real [data-game=party]{--x:84%;--y:97%}}
+  #scHome.real [data-game=pop]{--x:16%;--y:97%}#scHome.real [data-game=train]{--x:20%;--y:55%}#scHome.real [data-game=wash]{--x:50%;--y:97%}#scHome.real [data-game=peek]{--x:50%;--y:55%}#scHome.real [data-game=party]{--x:84%;--y:97%}#scHome.real [data-game=plow]{--x:80%;--y:55%}}
 
 /* ---------------- the path ----------------
    Two places, or three: big, with room round them, and small names. data-slot says where on the
@@ -562,3 +561,25 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
   background:var(--ink);color:#fff;font-weight:700;font-size:14px}
 #cog.holding{transform:scale(1.25);transition:transform .8s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------------- the snow plow ----------------
+   With 3D all of this is see-through and only says where things are: snow.js draws them. */
+#plow{background:radial-gradient(circle,#fff 0 3px,transparent 3.5px) 0 0/46px 46px,linear-gradient(#e6f0f8,#d6e4f0)}
+#plow .paint{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+#plow .away{pointer-events:none;opacity:0;transform:scale(.4);transition:opacity .36s,transform .36s}
+#plow.real .away{transform:scale(0)}
+#plow .plot,#plow .falling{pointer-events:none}
+#plow .plot{z-index:3}
+#plow .under :is(.eyes,.shut,.feet){opacity:0!important}
+#plow .home{z-index:4}
+#plow .falling:not(.under):not(.free)::after{content:"";position:absolute;left:8%;right:8%;top:20%;height:78%;border-radius:46% 54% 40% 40%;background:#fff;animation:flump .47s ease-in both}
+@keyframes flump{from{transform:translateY(-150vh)}}
+#plow .poof{width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle,#fff 0 30%,transparent 70%);animation:poof .6s ease-out forwards}
+@keyframes poof{from{transform:scale(.3)}to{transform:scale(1.5);opacity:0}}
+#plow .snowman{position:absolute;z-index:4}
+#plow .snowman::before,#plow .snowman::after{content:"";position:absolute;inset:0;opacity:0;background:
+  radial-gradient(circle at 50% 80%,#fff 0 31%,#c4d6e6 31.5% 33%,transparent 33.5%)}
+#plow .snowman[data-n="1"]::before{opacity:1}
+#plow .snowman:is([data-n="2"],[data-n="3"])::before{opacity:1;background:radial-gradient(circle at 50% 46%,#fff 0 21%,#c4d6e6 21.5% 23%,transparent 23.5%),radial-gradient(circle at 50% 80%,#fff 0 31%,#c4d6e6 31.5% 33%,transparent 33.5%)}
+#plow .snowman[data-n="3"]::after{opacity:1;background:radial-gradient(circle at 42% 20%,#222 0 2.4%,transparent 2.9%),radial-gradient(circle at 58% 20%,#222 0 2.4%,transparent 2.9%),radial-gradient(ellipse at 50% 25%,#f0862b 0 4%,transparent 4.500%),linear-gradient(#2f86c9,#2f86c9) 50% 4%/34% 7% no-repeat,linear-gradient(#e23f36,#e23f36) 50% 35%/36% 5% no-repeat,radial-gradient(circle at 50% 22%,#fff 0 16%,#c4d6e6 16.5% 18%,transparent 18.5%)}
+#plow .snowman.born{animation:popin .45s cubic-bezier(.3,1.7,.5,1)}

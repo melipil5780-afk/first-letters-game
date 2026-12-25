@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>First Letters</title>
-<meta name="claude:search" content="First Letters is a letter-learning game for a three-year-old, voiced throughout by one familiar grown-up rather than a synthetic voice. Five little games: baking a birthday cake and lighting its candles, popping bubbles, sending letters off on a train, scrubbing muddy letters clean, and opening doors to see who is hiding. There is no score, no timer, no streak and no way to lose; letters are introduced one at a time and come back on a spaced schedule. Similar in spirit to Endless Alphabet, Sago Mini and Montessori sandpaper letters.">
+<meta name="claude:search" content="First Letters is a letter-learning game for a three-year-old, voiced throughout by one familiar grown-up rather than a synthetic voice. Six little games: driving a snow plow along a buried letter, baking a birthday cake and lighting its candles, popping bubbles, sending letters off on a train, scrubbing muddy letters clean, and opening doors to see who is hiding. There is no score, no timer, no streak and no way to lose; letters are introduced one at a time and come back on a spaced schedule. Similar in spirit to Endless Alphabet, Sago Mini and Montessori sandpaper letters.">
 <link rel="stylesheet" href="src/style.css">
 
 <!-- Add to Home Screen: it opens like an app, with no address bar for a
@@ -46,6 +46,10 @@
       <button class="tile" data-game="party" type="button">
         <span class="shot"><img src="art/card-party.webp" width="520" height="520" alt="" draggable="false"></span><img class="who" src="art/who-party.webp" alt="" draggable="false">
         <b>Birthday</b>
+      </button>
+      <button class="tile" data-game="plow" type="button">
+        <span class="shot"><img src="art/card-plow.webp" width="520" height="520" alt="" draggable="false"></span><img class="who" src="art/who-plow.webp" alt="" draggable="false">
+        <b>Snow plow</b>
       </button>
     </div>
     <!-- the friend who walks with him, and everybody asleep at the end of the day -->
@@ -128,6 +132,20 @@
     <div id="party" class="world"></div>
   </section>
 
+  <!-- ============ the snow plow ============ -->
+  <section class="screen" data-screen="plow" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+      <span class="ask" id="plowAsk"></span>
+      <button class="icon" id="plowAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+    <div id="plow" class="world"></div>
+  </section>
+
 </div>
 
 <button id="cog" type="button" aria-label="Grown-up settings">
@@ -199,7 +217,7 @@
     <div class="seg" id="chooseSeg">
       <button type="button" data-n="2" aria-pressed="true">2</button>
       <button type="button" data-n="3" aria-pressed="false">3</button>
-      <button type="button" data-n="5" aria-pressed="false">All five</button>
+      <button type="button" data-n="6" aria-pressed="false">All six</button>
     </div>
     <p class="ask1">Minutes he can play in a day</p>
     <div class="seg" id="minutesSeg">
@@ -215,7 +233,7 @@
     <button class="mini" id="pathAgain" type="button" hidden>Wake them up</button>
     <p class="ask1">Or open any game now</p>
     <div class="opens" id="opens">
-      <button type="button" data-open="pop">Bubbles</button><button type="button" data-open="train">Train</button><button type="button" data-open="party">Birthday</button><button type="button" data-open="wash">Bath time</button><button type="button" data-open="peek">Who’s hiding?</button>
+      <button type="button" data-open="pop">Bubbles</button><button type="button" data-open="train">Train</button><button type="button" data-open="party">Birthday</button><button type="button" data-open="wash">Bath time</button><button type="button" data-open="peek">Who’s hiding?</button><button type="button" data-open="plow">Snow plow</button>
     </div>
 
     <div class="row">
