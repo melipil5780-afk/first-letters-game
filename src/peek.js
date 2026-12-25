@@ -73,7 +73,7 @@ export function makePeek(app){
     /* the letter first, and then on its word the picture that is inside it */
     const f = d.querySelector(".friend");
     clearTimeout(d.t); f.classList.remove("dressed");
-    const sound = L.bySound(app.state, c), name = V.called(c, sound);
+    const name = V.called(c, L.tellSound(app.state));
     d.setAttribute("aria-label", "Letter " + c + ", " + wordFor(c));
     open++;
     S.clunk();

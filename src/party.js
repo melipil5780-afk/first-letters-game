@@ -212,7 +212,7 @@ export function makeParty(app){
     b.classList.remove("pick", "hint"); b.classList.add("on"); b.place = PLACE[on.length]; on.push(b); picks = picks.filter(x => x !== b);
     hop(b, slot(b.place));
     later(() => { b.classList.add("lit"); S.light(); }, app.reduced ? 0 : HOP + 60);
-    const by = sound, me = life, f = b.querySelector(".friend");
+    const by = L.tellSound(app.state), me = life, f = b.querySelector(".friend");
     const told = V.found(b.ch, by, V.cheer(app.state.praise, q.how, q.need()), app.state.sayWord ? V.wordClip(wordFor(b.ch)) : null,
       () => jiggle(f, app.reduced),
       () => { if(suitFor(b.ch)){ f.classList.add("dressed"); later(() => f.classList.remove("dressed"), 1200); } else treat(b, 1200); });      /* gone again by the next question */
@@ -256,7 +256,7 @@ export function makeParty(app){
     if(V.talking() && on.every(x => x.classList.contains("lit"))) V.hush();           /* he couldn't wait for the end of the song */
     b.classList.remove("lit"); b.classList.add("out"); setTimeout(() => b.classList.remove("out"), 1700);
     const me = life; S.blow(); rest(); jiggle(b.querySelector(".friend"), app.reduced);
-    clearTimeout(blowT); blowT = later(() => tells.only(() => here(me) && V.say(...V.called(b.ch, true))), 110);        /* one swipe takes several: the last one speaks, once whoever is speaking has finished */
+    clearTimeout(blowT); blowT = later(() => tells.only(() => here(me) && V.say(...V.called(b.ch, L.tellSound(app.state)))), 110);        /* one swipe takes several: the last one speaks, once whoever is speaking has finished */
     if(!on.some(x => x.classList.contains("lit"))) later(async () => { for(let i = 0; i < 60 && (V.talking() || tells.busy()); i++) await V.wait(70); if(phase === "blow") party(); }, 1100);
     else idle(() => { const b = on.find(x => x.classList.contains("lit")); if(b) jiggle(b.querySelector(".friend"), app.reduced); }, 4500);
   }

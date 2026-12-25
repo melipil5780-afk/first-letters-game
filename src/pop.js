@@ -585,7 +585,6 @@ export function makePop(app){
     S.sparkle();
     const it = meet(b.ch, b), joke = funny(q.how);
     asked.show(null);
-    const sound = bySound;
     choose();
     /* The next question waits until she has finished. It used to come a second
        and a half after the pop whatever she was saying, and "You found it!
@@ -594,7 +593,7 @@ export function makePop(app){
     clearTimeout(askT);
     const me = life;
     Promise.all([
-      V.found(b.ch, sound, V.cheer(app.state.praise, q.how, q.need()), app.state.sayWord ? V.wordClip(wordFor(b.ch)) : null, it.name, it.word),
+      V.found(b.ch, L.tellSound(app.state), V.cheer(app.state.praise, q.how, q.need()), app.state.sayWord ? V.wordClip(wordFor(b.ch)) : null, it.name, it.word),
       V.wait(app.reduced ? 0 : 1300)
     ]).then(async () => {
       if(me !== life) return;

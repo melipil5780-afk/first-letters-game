@@ -153,7 +153,7 @@ export function makePlow(app){
     for(const x of picks) if(x !== b){ x.classList.add("away"); setTimeout(() => x.remove(), 420); }
     picks = []; b.classList.remove("pick", "hint"); b.style.animationDelay = ""; b.classList.add("plot"); plot = b;
     hop(b, middle());
-    const told = V.found(b.ch, sound, V.cheer(app.state.praise, q.how, q.need()), null, () => jiggle(b.firstChild, app.reduced));
+    const told = V.found(b.ch, L.tellSound(app.state), V.cheer(app.state.praise, q.how, q.need()), null, () => jiggle(b.firstChild, app.reduced));
     await Promise.all([told, V.wait(app.reduced ? 500 : HOP + 500)]);
     if(!here(me)) return;
     wipe();

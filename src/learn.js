@@ -197,6 +197,11 @@ export function bySound(s, c){
   const { box, right, wrong } = card(s.hist, c);
   return s.sounds !== false && box >= SOUND && (box < APART || (right + wrong) % 2 === 1);
 }
+/* Telling is not asking. When he has found a letter, or opened its door, he hears its name and
+   its sound every time, from the first day: children taught both learned as many names as those
+   taught only names, and the sounds as well (Roberts, Vadasy and Sanders, 2018). */
+export const tellSound = s => s.sounds !== false;
+
 /* The letters to put next to it: at most choices() of them in all. C, K and Q sound
    alike, so they are never up together when she asks by sound. Before he is ready to
    tell lookalikes apart those keep away, and so do names that rhyme (bee, dee) and,

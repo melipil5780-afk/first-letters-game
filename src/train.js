@@ -259,7 +259,7 @@ export function makeTrain(app){
     const lastOne = crowd.every(x => x.gone);
     const w = wagons.find(x => x.ch === f.ch && !x.taken); let due = false;        /* due: she is at its word, and it is still in the air */
     w.taken = true;
-    const spoken = V.found(f.ch, asked, real ? V.cheer(s.praise, q.how, q.need()) : null, s.sayWord ? V.wordClip(wordFor(f.ch)) : null,
+    const spoken = V.found(f.ch, L.tellSound(s), real ? V.cheer(s.praise, q.how, q.need()) : null, s.sayWord ? V.wordClip(wordFor(f.ch)) : null,
       () => { if(w.full) jiggle(w.seat.firstChild, app.reduced); }, () => { due = true; if(w.full) showWord(w); });          /* the rest sparkle: praise every time would only hold him up, and the last one was no choice at all */
     nudgeLater();
 

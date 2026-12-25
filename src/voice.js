@@ -237,11 +237,11 @@ export const letterClip = c => "letter-" + c.toLowerCase();
 export const soundClip  = c => "sound-"  + c.toLowerCase();
 export const wordClip   = w => "word-"   + w;
 
-/* What he hears for a letter: its name, with its sound after it once he is on to sounds:
-   "B, b". Never the sound alone, or he meets a B that is suddenly called something else. */
+/* What he hears for a letter: its name, and its sound after it: "B, b". Always both when he
+   has found it; in the question only once he is on to sounds. Never the sound alone, or he meets a B that is suddenly called something else. */
 export const called = (c, sound) => sound ? [letterClip(c), soundClip(c)] : [letterClip(c)];
 
-/* He found it, in every game: what it is called, then its word, and then how well he did.
+/* He found it, in every game: its name and its sound, then its word, and then how well he did.
    The letter comes first because it is what he has just learned something about.
    `onName` and `onWord` are for the eyes: the letter hops as she names it, and its picture
    comes on the word itself. */
