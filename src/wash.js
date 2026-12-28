@@ -47,7 +47,6 @@ export function makeWash(app){
   }
   function drawLine(){
     line.innerHTML = '<i class="rope"></i>';
-    dried = dried.slice(0, pegs().length);
     dried.forEach((d, i) => {
       const p = peg(i), b = document.createElement("button");
       b.type = "button"; b.className = "pegged";
@@ -67,7 +66,11 @@ export function makeWash(app){
     const me = life;
     clean = false; fingers.clear(); shows = 0;
     spot.getAnimations().forEach(a => a.cancel());       /* or a letter cut off mid-exit stays off the screen */
-    ch = L.pick(app.state.hist, app.state.set, app.state.round, last) || app.state.set[0];
+    /* There is always a peg free for this one: turned upright, the line has room for fewer.
+       And it is one that isn't up there yet, if he has enough letters for that. */
+    const room = pegs().length - 1; if(dried.length > room) dried = dried.slice(-room);
+    const up = dried.map(d => L.big(d.ch)), dirty = app.state.set.filter(c => !up.includes(L.big(c)));
+    ch = L.pick(app.state.hist, dirty.length ? dirty : app.state.set, app.state.round, last) || app.state.set[0];
     last = ch; hue = HUES[(turns++ * 5 + 1) % HUES.length];
 
     const W = world.clientWidth, H = world.clientHeight;
@@ -314,7 +317,11 @@ export function makeWash(app){
   window.addEventListener("resize", () => {
     if(app.current !== "wash") return;
     clearTimeout(rt);
-    rt = setTimeout(() => { if(app.current === "wash" && seen !== world.clientWidth + "x" + world.clientHeight){ life++; next(); } }, 250);
+    rt = setTimeout(() => {
+      if(app.current !== "wash" || seen === world.clientWidth + "x" + world.clientHeight) return;
+      life++; if(clean && spot.firstChild) dried.push({ ch, hue });          /* he had just washed it: up it goes */
+      next();
+    }, 250);
   });
 
   /* the same bath, solid: see bath.js. The mud is this very canvas */
@@ -323,7 +330,9 @@ export function makeWash(app){
   let down = () => {};
 
   return {
-    enter(){ life++; last = null; app.show("wash"); app.wear("wash", world); next(); down(); down = real(app, "wash", world, solid); },
+    enter(){ life++; last = null; app.show("wash"); app.wear("wash", world);
+             if(dried.length >= pegs().length) dried = [];                   /* he went home while a full line was dancing: that one is done */
+             next(); down(); down = real(app, "wash", world, solid); },
     freeze(){ V.hush(); fingers.clear(); clearTimeout(idle); },
     thaw(){ if(!clean) waitForHim(2600); },
     leave(){ down(); life++; fingers.clear(); clearTimeout(idle); voice && voice.stop(); spot.innerHTML = ""; box = null;

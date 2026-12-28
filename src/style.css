@@ -31,8 +31,10 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 .screen{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
   padding-left:max(14px,env(safe-area-inset-left,0px));
   padding-right:max(14px,env(safe-area-inset-right,0px))}
-.screen[hidden],#panel[hidden],#start[hidden],#suggest[hidden],#hold[hidden]{display:none!important}
+.screen[hidden],#panel[hidden],#start[hidden],#suggest[hidden],#coming[hidden],#hold[hidden]{display:none!important}
 
+/* with nothing in between, "say it again" still belongs on the right */
+.topbar [data-home] + .icon{margin-left:auto}
 .topbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding-right:44px;
   padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:6px;min-height:54px}
 .icon{flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:2px solid var(--card-edge);
@@ -152,6 +154,11 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 #go svg{width:58%;height:58%}
 #go b{font-weight:800;font-size:clamp(22px,min(7vw,3.9dvh),42px);line-height:1.1;color:#fff;-webkit-text-stroke:7px #3d5a2c;paint-order:stroke fill;white-space:nowrap}
 #go:active i{transform:scale(.95)}
+/* until the game has arrived: a ring goes round the button, and it is not pressed yet */
+#start.loading #go svg{opacity:.45}
+#start.loading #go i::after{content:"";grid-area:1/1;width:74%;height:74%;border-radius:50%;border:calc(var(--d)*.045) solid rgba(255,255,255,.28);border-top-color:#fff;box-sizing:border-box;animation:round 1s linear infinite}
+#start.loading #go svg{grid-area:1/1}
+@keyframes round{to{rotate:1turn}}
 .hello{position:absolute;left:0;right:0;bottom:max(5vh,14px);display:flex;justify-content:center;align-items:flex-end;gap:min(4vw,34px);pointer-events:none}
 .hello img{height:min(20vh,34vw,300px);width:auto;transform-origin:50% 96%;animation:hello 4.8s ease-in-out infinite}
 .hello img:nth-child(2){animation-delay:.35s}.hello img:nth-child(3){animation-delay:.7s}
@@ -221,6 +228,7 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 .sw[aria-pressed=true]{background:var(--good)}
 .sw[aria-pressed=true]::after{transform:translateX(22px)}
 #panel .warn{font-size:12px;color:var(--accent);font-weight:700;margin-top:8px;min-height:1em}
+#panel .warn i{font-style:normal;color:#2f7d3a}
 #panel .tip{margin-top:18px;background:#f4f8f2;border:2px solid #dbe8d6;border-radius:12px;padding:12px 14px}
 #panel .tip b{font-size:13px;display:block;margin-bottom:4px}
 #panel .tip p{margin:0;font-size:12.5px;color:var(--ink-soft);line-height:1.5}
@@ -534,24 +542,29 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 .world>.rain{z-index:3;width:7px;height:20px;border-radius:5px;background:#6fb9d8;animation:rainy .7s ease-in both}
 @keyframes rainy{from{opacity:0}15%{opacity:1}to{transform:translateY(var(--fall,72vh));opacity:.4}}
 
-/* ---------------- who's hiding ---------------- */
-#peek{position:relative;flex:1 1 auto;min-height:0;width:100%;margin:0 auto calc(14px + env(safe-area-inset-bottom,0px));display:grid;
-  grid-template:repeat(3,1fr)/repeat(2,1fr);gap:14px;padding:16px;border-radius:24px;background:#f6d9a8;border-bottom:14px solid #d9b27a}
-@media (min-aspect-ratio:1/1){#peek{grid-template:repeat(2,1fr)/repeat(3,1fr)}}
-.door{position:relative;min-width:0;min-height:0;border:0;padding:0;background:none;cursor:pointer;perspective:2600px}
+/* ---------------- who's hiding ----------------
+   A wall as long as he likes: .hall is the part of it that he sees, and it slides away for the next. */
+#peek{position:relative;flex:1 1 auto;min-height:0;width:100%;margin:0 auto calc(14px + env(safe-area-inset-bottom,0px));overflow:hidden;
+  border-radius:24px;background:#f6d9a8;border-bottom:14px solid #d9b27a;touch-action:none}
+.hall{position:absolute;inset:0;padding:16px;display:grid;gap:14px;place-items:center;container-type:size;grid-template:repeat(var(--r),minmax(0,1fr))/repeat(var(--c),minmax(0,1fr));--r:2;--c:2}
+.hall[data-n="1"]{--r:1}.hall[data-n="3"]{--r:3}.hall[data-n="4"]{--r:4}
+@media (min-aspect-ratio:1/1){.hall[data-n="2"]{--r:1;--c:4}.hall[data-n="3"]{--r:2;--c:3}.hall[data-n="4"]{--r:2;--c:4}}
+.door{position:relative;width:100%;height:100%;min-width:0;min-height:0;border:0;padding:0;background:none;cursor:pointer;perspective:2600px}
+/* as big as there is room for, and always the shape of a door */
+@supports (width:1cqw){.door{--cw:(100cqw - (var(--c) - 1)*14px)/var(--c);--ch:(100cqh - (var(--r) - 1)*14px)/var(--r);width:min(var(--cw),var(--ch)*1.16);height:min(var(--ch),var(--cw)*1.5)}}
 .door .back,.door .leaf{position:absolute;inset:0;border-radius:44px 44px 14px 14px}
-.door .back{container-type:size;display:flex;align-items:center;justify-content:center;gap:4cqw;background:var(--card);border:5px solid var(--card-edge);overflow:hidden}
-.door .friend{position:absolute;width:min(82cqw,68cqh);height:auto;top:6cqh;left:calc(43cqw - min(41cqw,34cqh) - min(9cqw,14cqh))}
-.door .pic{position:absolute;right:4cqw;bottom:5cqh;font-size:min(45cqw,50cqh)}
-@container (min-aspect-ratio:11/10){.door .friend{left:8cqw}.door .pic{right:9cqw;bottom:14cqh}}
-/* the picture is inside the letter, so it has the doorway to itself */
-.door .friend:only-child{width:min(78cqw,66cqh);top:8cqh;left:calc(52cqw - min(39cqw,33cqh))}
-.door .leaf{background:var(--wood);border:5px solid var(--wood-deep);transform-origin:0 50%;transition:transform .5s cubic-bezier(.3,1.2,.5,1)}
+.door .back{container-type:size;background:var(--card);border:5px solid var(--card-edge);overflow:hidden}
+/* the letter stands in the middle, by itself. Its picture comes on the word, when he has found them both, and it moves over */
+.door .friend{position:absolute;width:min(94cqw,67cqh);height:auto;bottom:7cqh;left:calc(50cqw - min(47cqw,33.5cqh));transition:left .35s}
+.door .pic{position:absolute;right:4cqw;bottom:5cqh;font-size:min(44cqw,48cqh);transform:scale(0);transition:transform .35s cubic-bezier(.3,1.7,.5,1)}
+.door.told .pic{transform:none}
+.door.told .friend:not(:only-child){left:calc(50cqw - min(47cqw,33.5cqh) - min(12cqw,16cqh))}
+@container (min-aspect-ratio:11/10){.door .pic{right:7cqw}}
+.door.glad .friend{animation:cheer .5s ease-in-out 4}
+@keyframes cheer{0%,100%{transform:none}30%{transform:translateY(-9%) scale(.96,1.06)}70%{transform:scale(1.07,.92)}}
+.door .leaf{background:var(--face);border:5px solid var(--edge);transform-origin:0 50%;transition:transform .5s cubic-bezier(.3,1.2,.5,1)}
 .door .pane{position:absolute;inset:12% 14% 52%;border-radius:30px 30px 8px 8px;background:rgba(255,255,255,.28)}
 .door .knob{position:absolute;right:9%;top:56%;width:20px;height:20px;border-radius:50%;background:#ffe08a;box-shadow:0 2px 3px rgba(0,0,0,.25)}
-.door[data-hue="1"] .leaf{background:var(--meadow);border-color:var(--meadow-deep)}
-.door[data-hue="2"] .leaf{background:var(--calm);border-color:#2d6485}
-.door[data-hue="3"] .leaf{background:var(--crayon);border-color:#b85f32}
 .door.open .leaf{transform:rotateY(-86deg);pointer-events:none}
 .door.knock{animation:knock .6s}
 @keyframes knock{0%,100%{transform:none}20%,60%{transform:rotate(-2.5deg) scale(1.03)}40%,80%{transform:rotate(2.5deg) scale(1.03)}}
@@ -628,13 +641,5 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 #peek[data-wall="1"]:not(.real){background:#cfe9d9;border-radius:44px}
 #peek[data-wall="2"]:not(.real){background:#cde3f3;border-radius:44px}
 #peek[data-wall="3"]:not(.real){background:#f8dbe0;border-radius:44px}
-#peek[data-doors="1"] .door[data-hue="0"] .leaf{background:#3b86b8;border-color:#2d6485}
-#peek[data-doors="1"] .door[data-hue="1"] .leaf{background:#ee7d49;border-color:#b85f32}
-#peek[data-doors="1"] .door[data-hue="2"] .leaf{background:#8a68c4;border-color:#6a4da0}
-#peek[data-doors="1"] .door[data-hue="3"] .leaf{background:#5aa855;border-color:#437f3f}
-#peek[data-doors="2"] .door[data-hue="0"] .leaf{background:#e0668a;border-color:#b24a69}
-#peek[data-doors="2"] .door[data-hue="1"] .leaf{background:#35a39a;border-color:#267a73}
-#peek[data-doors="2"] .door[data-hue="2"] .leaf{background:#e9a92f;border-color:#b98118}
-#peek[data-doors="2"] .door[data-hue="3"] .leaf{background:#7a68c9;border-color:#5b4ba0}
 #peek:is([data-step="1"],[data-step="2"]):not(.real) .leaf::after{content:"";position:absolute;left:50%;bottom:14%;width:44px;height:44px;translate:-50% 0;background:radial-gradient(circle at 50% 50%,#ffd23f 0 15%,transparent 16%),radial-gradient(circle at 50% 20%,#fffbe8 0 17%,transparent 18%),radial-gradient(circle at 79% 41%,#fffbe8 0 17%,transparent 18%),radial-gradient(circle at 68% 74%,#fffbe8 0 17%,transparent 18%),radial-gradient(circle at 32% 74%,#fffbe8 0 17%,transparent 18%),radial-gradient(circle at 21% 41%,#fffbe8 0 17%,transparent 18%)}
 #peek[data-step="2"]:not(.real) .leaf::after{width:66px;height:22px;background:radial-gradient(circle at 50% 50%,#ffe08a 0 8px,transparent 9px) 0 0/22px 22px}

@@ -153,10 +153,10 @@ export function snowfield(world, game){
       st.sun = [-.52, -.58, -.70]; st.sunC = [.80, .70, .56]; st.skyC = [.40, .49, .63]; st.gndC = [.46, .52, .62]; st.unit = S * .16; st.soft = 1.6;
       st.look = { c: [W / 2, H / 2, 0], w: W * .5 + S * .55, h: H * .5 + S * .55, d: S * 2.4 };
 
-      /* the snow, and the letter in it. A dip stays behind when it has gone, and fills up again */
+      /* the snow, and the letter in it. The dip it stood in fills up again as she tells him about it */
       const under = plot && plot.classList.contains("under"), free = plot && plot.classList.contains("free");
       melt += ((job && job.melt ? 1 : 0) - melt) * (dt ? Math.min(1, dt * 9) : 1); if(!job || !job.melt) melt = job ? 0 : melt;
-      if(job){ if(under || free || job.cover) left = { ch: job.ch, hue: job.hue, dent: [.95, .72, .45][job.show ? 1 : job.help === 2 ? 0 : job.help ? 1 : 2] }; } else if(left){ left.dent -= dt * .5; if(left.dent <= 0) left = null; }
+      if(job && !free){ if(under || job.cover) left = { ch: job.ch, hue: job.hue, dent: [.95, .72, .45][job.show ? 1 : job.help === 2 ? 0 : job.help ? 1 : 2] }; } else if(left){ left.dent -= dt * .5; if(left.dent <= 0) left = null; }
       if(left) st.snow = { at: [g.x, g.y, k, 1], glyph: st.glyph(left.ch), done: game.done(), col: hsl(left.hue, .80, .52), dent: Math.max(0, left.dent), melt: free || !job ? 0 : melt };
       else st.snow = { at: [g.x, g.y, k, 0], col: [0, 0, 0], dent: 0, melt: 0 };
       st.put(m("wall"), M.at(W / 2, H / 2, 0, W * .62, H * .62, 1), [.945, .965, .99], { kind: 15, cast: false });

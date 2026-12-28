@@ -7,6 +7,45 @@
 <title>First Letters</title>
 <meta name="claude:search" content="First Letters is a letter-learning game for a three-year-old, voiced throughout by one familiar grown-up rather than a synthetic voice. Six little games: driving a snow plow along a buried letter, baking a birthday cake and lighting its candles, popping bubbles, sending letters off on a train, scrubbing muddy letters clean, and opening doors to see who is hiding. There is no score, no timer, no streak and no way to lose; letters are introduced one at a time and come back on a spaced schedule. Similar in spirit to Endless Alphabet, Sago Mini and Montessori sandpaper letters.">
 <link rel="stylesheet" href="src/style.css">
+<!-- every file it needs, asked for at once: tools/sw.mjs writes this list -->
+<link rel="preload" href="fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="src/voice.js">
+<link rel="modulepreload" href="src/clips.js">
+<link rel="modulepreload" href="src/sfx.js">
+<link rel="modulepreload" href="src/music.js">
+<link rel="modulepreload" href="src/learn.js">
+<link rel="modulepreload" href="src/glyph.js">
+<link rel="modulepreload" href="src/pop.js">
+<link rel="modulepreload" href="src/ask.js">
+<link rel="modulepreload" href="src/fish.js">
+<link rel="modulepreload" href="src/deep.js">
+<link rel="modulepreload" href="src/stage.js">
+<link rel="modulepreload" href="src/art.js">
+<link rel="modulepreload" href="src/costume.js">
+<link rel="modulepreload" href="src/silly.js">
+<link rel="modulepreload" href="src/train.js">
+<link rel="modulepreload" href="src/rail.js">
+<link rel="modulepreload" href="src/tunnel.js">
+<link rel="modulepreload" href="src/wash.js">
+<link rel="modulepreload" href="src/tell.js">
+<link rel="modulepreload" href="src/bath.js">
+<link rel="modulepreload" href="src/land.js">
+<link rel="modulepreload" href="src/cake.js">
+<link rel="modulepreload" href="src/doors.js">
+<link rel="modulepreload" href="src/snow.js">
+<link rel="modulepreload" href="src/path.js">
+<link rel="modulepreload" href="src/change.js">
+<link rel="modulepreload" href="src/open.js">
+<link rel="modulepreload" href="src/peek.js">
+<link rel="modulepreload" href="src/pairs.js">
+<link rel="modulepreload" href="src/party.js">
+<link rel="modulepreload" href="src/plow.js">
+<link rel="modulepreload" href="src/road.js">
+<link rel="modulepreload" href="src/roads.js">
+<link rel="modulepreload" href="src/arrive.js">
+<link rel="modulepreload" href="src/parcel.js">
+<!-- /list -->
 
 <!-- Add to Home Screen: it opens like an app, with no address bar for a
      three-year-old to land on, and it works with no network at all. -->
@@ -88,6 +127,9 @@
       <button class="icon" data-home type="button" aria-label="Back">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
       </button>
+      <button class="icon" id="trainAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
     </div>
     <div id="train" class="world" data-place="meadow"><i class="stars"></i><i class="sunny"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="hills"></i><i class="trees"></i><i class="grass"></i><i class="rails"></i><i class="flakes"></i></div>
   </section>
@@ -153,7 +195,7 @@
 </button>
 <div id="hold" hidden>Grown-ups: press and hold</div>
 
-<div id="start">
+<div id="start" class="loading">
   <h1 aria-label="First Letters"><span>First</span> <span>Letters</span></h1>
   <button id="go" type="button"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.500 6.200v11.600l9.600-5.800z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></i><b>Let's play!</b></button>
   <div class="hello" aria-hidden="true"><img src="art/who-train.webp" alt="" draggable="false"><img src="art/who-pop.webp" alt="" draggable="false"><img src="art/who-peek.webp" alt="" draggable="false"></div>
@@ -162,7 +204,7 @@
 <div id="panel" hidden>
   <div class="sheet" role="dialog" aria-label="Grown-up settings">
     <h2>Grown-up settings</h2>
-    <p class="sub">Type his name first. He starts with A, B, C and D, and then his own letters come next, because he will learn those fastest.</p>
+    <p class="sub">Type his name first. He starts with A, B, C and D, and then his own letters come next, because he will learn those fastest. If he already knows some letters, tap them under &ldquo;His letters&rdquo;. There is no age to set: three or four, the game goes by how he does.</p>
 
     <label for="kidname">His name</label>
     <input id="kidname" type="text" autocomplete="off" placeholder="e.g. Dovid" spellcheck="false">
@@ -184,8 +226,12 @@
     <div class="letters" id="letterGrid"></div>
     <label>His little letters</label>
     <div class="letters" id="littleGrid"></div>
-    <p class="warn" id="warn"></p>
-    <p class="sub" style="margin:6px 0 0">Green ones he has. If he already knows some others, tap them: they come next, one a day he plays. Tap a green one to take it out.</p>
+    <div class="tip" id="coming" hidden>
+      <p id="comingText"></p>
+      <button class="mini" id="knowsBtn" type="button">He knows these</button>
+    </div>
+    <p class="warn" id="warn" role="status"></p>
+    <p class="sub" style="margin:6px 0 0">Green ones he has. Tap any others he already knows, big or little. Tap a green one to take it out.</p>
     <button class="mini" id="startOver" type="button">Start his letters over</button>
 
     <div class="row">
@@ -202,14 +248,6 @@
       <div class="txt"><b>Say the sounds too</b><span>When he finds a letter you say its name and its sound: &ldquo;B, b&rdquo;. Once he knows the name, you ask that way too. Off means names only; a new letter and the bath still say both.</span></div>
       <button class="sw" id="swSounds" type="button" role="switch" aria-pressed="true" aria-label="Say the sounds too"></button>
     </div>
-
-    <label>How old is he?</label>
-    <div class="seg" id="ageSeg">
-      <button type="button" data-stage="3" aria-pressed="true">3</button>
-      <button type="button" data-stage="4" aria-pressed="false">3&frac12;&ndash;4</button>
-      <button type="button" data-stage="5" aria-pressed="false">4 and up</button>
-    </div>
-    <p class="sub" style="margin:6px 0 0">This only sets the limits: up to 3, 4 or 5 letters to choose between, and a new letter about every other day he plays, or every day from four. Inside that, the game goes by how he does.</p>
 
     <label>His path</label>
     <p class="sub" style="margin:4px 0 0">After every round he comes back to the path. One place is his favourite, which the game works out from what he plays, and the other is something new. One of them is always a game where he finds letters.</p>
@@ -272,6 +310,7 @@
   </div>
 </div>
 
-<script type="module" src="src/app.js"></script>
+<!-- a file lost on the way would leave a button that does nothing: try again, a few times -->
+<script type="module" src="src/app.js" onerror="try{var n=+sessionStorage.again||0;if(n<5){sessionStorage.again=n+1;setTimeout(function(){location.reload()},1500+n*1500)}}catch(e){}"></script>
 </body>
 </html>

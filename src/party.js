@@ -33,7 +33,7 @@ export function makeParty(app){
   let life = 0, phase = "", cakes = 0, hues = 0;
   let cake = null, geo = null, seen = "";
   let poured = 0, on = [], picks = [], fed = 0, eating = null;
-  let target = null, last = null, sound = false, live = false, unanswered = 0;
+  let target = null, last = null, sound = false, live = false, telling = false, unanswered = 0;      /* telling: he has just found one */
   const q = makeAsk(app, V.mayStop), tells = V.makeLine();        /* what counts as an answer: ask.js */
   let askT = 0, idleT = 0, blowT = 0, again = null;        /* again: the hint he was being given, for when he comes back */
 
@@ -78,7 +78,7 @@ export function makeParty(app){
   function clear(){
     clearTimeout(askT); rest(); clearTimeout(blowT); ask.show(null); q.stop(); tells.clear();
     for(const e of [...world.children]) if(!e.classList.contains("real3d")) e.remove();
-    poured = 0; on = []; picks = []; fed = 0; eating = null; live = false; target = last = null;
+    poured = 0; on = []; picks = []; fed = 0; eating = null; live = telling = false; target = last = null;
   }
   function bake(){
     clear(); lay(); phase = "bake"; world.classList.remove("dusk"); cakes++;
@@ -206,7 +206,7 @@ export function makeParty(app){
   const say = b => { jiggle(b.querySelector(".friend"), app.reduced); if(!live && !V.label(b.ch)){ S.drop(); if(picks.includes(b)) q.hold(b.ch); } };
 
   function found(b){
-    live = false; clearTimeout(askT);
+    live = false; telling = true; clearTimeout(askT);
     app.state.round++; last = target; app.save(); ask.show(null);
     S.sparkle();
     b.classList.remove("pick", "hint"); b.classList.add("on"); b.place = PLACE[on.length]; on.push(b); picks = picks.filter(x => x !== b);
@@ -222,7 +222,7 @@ export function makeParty(app){
       if(!here(me)) return;
       const more = on.length < CANDLES; if(more) choose();
       await told; if(!here(me)) return;
-      if(more){ if(!live) soon(300); } else dusk();
+      telling = false; if(more) soon(300); else dusk();
     });
     for(const x of picks) x.classList.add("away");
   }
@@ -349,7 +349,7 @@ export function makeParty(app){
   world.addEventListener("pointermove", e => { if(phase === "blow" && fingers.has(e.pointerId)) blow(...spot(e)); });
   for(const n of ["pointerup", "pointercancel"]) window.addEventListener(n, e => fingers.delete(e.pointerId));
   app.$("#partyAgain").addEventListener("click", () => {
-    if(phase === "candles"){ if(picks.some(b => b.ch === target)){ V.hush(); unanswered = 0; question(); } }       /* not when he has just found it */
+    if(phase === "candles"){ if(!telling && picks.length){ V.hush(); unanswered = 0; question(); } }       /* not while she is telling him about the one he has just found */
     else if(phase === "slice" && eating && !tells.busy() && !V.talking()) V.say(...V.teach(eating.ch, wordFor(eating.ch)));
     else if(!V.talking()) V.say({ bake: V.has("party-cake") || "prompt-letsplay", blow: V.has("party-blow"), slice: V.has("party-slice") }[phase]);      /* what there is to do now */
   });
@@ -377,7 +377,7 @@ export function makeParty(app){
   return {
     enter(){ life++; cakes = 0; app.show("party"); app.wear("party", world); bake(); down(); down = real(app, "party", world, solid); },
     freeze(){ V.hush(); clearTimeout(askT); clearTimeout(idleT); },
-    thaw(){ if(phase === "candles"){ unanswered = 0; soon(1200); } else if(again) again(); },
+    thaw(){ if(phase === "candles"){ unanswered = 0; if(!telling) soon(1200); } else if(again) again(); },
     leave(){ down(); life++; phase = ""; clear(); fingers.clear(); world.classList.remove("dusk"); }
   };
 }

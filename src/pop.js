@@ -50,6 +50,7 @@ export function makePop(app){
   let raf = 0, prev = 0, sinceSpawn = 0;
   const q = makeAsk(app, V.mayStop);              /* what counts as an answer: ask.js */
   let askT = 0, live = false, unanswered = 0, life = 0;
+  let telling = false;                 /* he has just found one, and she is telling him about it */
   const parked = () => app.state.still || app.reduced;
 
   /* ---------- the catch row: a keepsake, not a score ---------- */
@@ -576,7 +577,7 @@ export function makePop(app){
       return;
     }
 
-    live = false;
+    live = false; telling = true;
     app.state.round++;
     last = target;
     app.save();
@@ -600,7 +601,7 @@ export function makePop(app){
       if(joke && !live){ await it.silly(joke); if(me !== life) return; }
       if(caught + 1 >= ROW){ await V.wait(250); await it.away(); if(me === life) await celebrate(); if(me === life) app.roundOver("pop"); return; }
       setTimeout(it.away, 250);
-      if(me === life && !live) soon(ASK_AFTER);      /* unless he has asked for it already */
+      telling = false; soon(ASK_AFTER);
     });
   }
 
@@ -663,6 +664,7 @@ export function makePop(app){
   });
 
   app.$("#popAgain").addEventListener("click", () => {
+    if(telling) return;                /* it used to cut "B, b, ball" off at the B, and to ask for a seventh when the row was full */
     V.hush(); unanswered = 0;
     askOne();
   });
@@ -677,7 +679,7 @@ export function makePop(app){
 
   return {
     enter(){
-      stop(); life++; unanswered = 0; q.stop(); sinceSpawn = 0;
+      stop(); life++; unanswered = 0; telling = false; q.stop(); sinceSpawn = 0;
       deep = null; field.classList.remove("deep");
       caught = 0; last = null; live = false;
       items = []; field.innerHTML = "";
@@ -699,7 +701,7 @@ export function makePop(app){
        gets a chance to run. Settle here instead. */
     freeze(){ stop(); clearTimeout(askT); settle(); },
     thaw(){ if(!raf && !app.state.still && !app.reduced) raf = requestAnimationFrame(tick);
-            unanswered = 0; soon(ASK_AFTER); },
+            unanswered = 0; if(!telling) soon(ASK_AFTER); },
     leave(){
       stop(); life++; clearTimeout(askT);
       live = false; items = []; field.innerHTML = ""; fish = null; deep = null; field.classList.remove("deep");

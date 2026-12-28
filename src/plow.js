@@ -220,6 +220,7 @@ export function makePlow(app){
     job.melt = 1; trip(geo.park, 1000); S.sparkle();
     await V.wait(app.reduced ? 50 : 420); if(!here(me)) return;
     b.classList.remove("under", "falling"); b.classList.add("free"); b.firstChild.classList.remove("asleep"); S.pop(1.4); jiggle(b.firstChild, app.reduced); job.cover = 0;
+    wipe();              /* the road has become the letter. It used to stay behind, and the next three walked in on top of it */
     /* it was saying its name as he drove: it gets to the end of that first */
     const heard = V.done().then(() => here(me) && tell(b.firstChild, ch, { word: app.state.sayWord, here: () => here(me) }));
     await Promise.all([heard, V.wait(2200)]); if(!here(me)) return;

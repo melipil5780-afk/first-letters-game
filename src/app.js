@@ -14,6 +14,7 @@ import * as P         from "./path.js";
 import { wear }       from "./change.js";
 import { opening }    from "./open.js";
 import { makePeek }   from "./peek.js";
+import * as Pairs from "./pairs.js";
 import { makeParty }  from "./party.js";
 import { makePlow }   from "./plow.js";
 import { makeArrive } from "./arrive.js";
@@ -37,7 +38,6 @@ const app = {
     clean: true,              /* saved since 22 December 2026: see below */
     since: 0,                 /* days of play since the last one came: see newDay in learn.js */
     did: 0,                   /* letters he has played with today */
-    stage: 3,                 /* how old he is — see STAGES in learn.js */
     small: true,              /* the little letters come too, each to join its big one */
     sounds: true,             /* ask by sound too, once he knows the name */
     name: "",
@@ -50,6 +50,7 @@ const app = {
     hist: {},
     round: 0,
     path: P.fresh(),          /* where he is on it, what he likes best, and how tall his tree is: path.js */
+    pairs: 0,                 /* who's hiding: how many pairs he finds by now, 2 to 4. 0: he has never played it (pairs.js) */
     choose: 2,                /* places he chooses between: 2, 3 or all six */
     minutes: P.USUAL,         /* of playing in a day, then the letters go to sleep. 0: they never do */
     lastDay: "",              /* so a new day counts once, not once per tap */
@@ -124,14 +125,15 @@ app.roundOver = game => {
   P.finished(s.path, game, s.choose); app.save();
   const go = () => { arriving = { walk: true, seen: s.choose < all ? [...seen.places, seen.back] : null }; home(); if(!app.reduced) iris(innerWidth / 2, innerHeight / 2); };
   if(app.reduced) return go();
-  const here = playing; iris(innerWidth / 2, innerHeight / 2, true); setTimeout(() => { if(playing === here && app.current === game) go(); else document.querySelector(".iris")?.remove(); }, 230);
+  const here = playing; V.keep(700);                /* a name begun now would be cut off by the path */
+  iris(innerWidth / 2, innerHeight / 2, true); setTimeout(() => { if(playing === here && app.current === game) go(); else document.querySelector(".iris")?.remove(); }, 230);
 };
 pal.addEventListener("pointerdown", e => { e.preventDefault(); const c = pal.textContent.trim(), r = pal.getBoundingClientRect(); land && land.hop && land.hop(); if(!host.classList.contains("real")) jiggle(pal.querySelector(".friend"), app.reduced); if(e.clientX > r.right + 4) S.toot(); else S.hop(); V.label(c); });      /* the engine toots, and he hears whose train it is */
 
 /* His letters from the very beginning. His name and the switches stay as they are. */
 function startOver(raw){
   try { localStorage.setItem(KEY + "/before", raw); } catch {}
-  Object.assign(app.state, { hist: {}, set: [], soon: [], off: [], recent: [], since: 0, did: 0, round: 0, lastDay: "", parcelDay: "", tiredOn: "", forgive: true, rest: null, run: null });
+  Object.assign(app.state, { hist: {}, set: [], soon: [], off: [], recent: [], since: 0, did: 0, round: 0, lastDay: "", parcelDay: "", tiredOn: "", forgive: true, rest: null, run: null, pairs: 0 });
   L.begin(app.state);
 }
 
@@ -140,11 +142,12 @@ try {
   if(raw){
     const p = JSON.parse(raw) || {};
     const s = app.state;
-    s.hist = (p.hist && typeof p.hist === "object") ? p.hist : {};
-    if(Array.isArray(p.set)) s.set = p.set.filter(c => L.LETTERS.includes(c));
-    if(Array.isArray(p.off)) s.off = p.off;
-    if(Array.isArray(p.soon)) s.soon = p.soon.filter(c => L.LETTERS.includes(c));
-    s.name = p.name || "";
+    const only = l => [...new Set(l)].filter(c => L.LETTERS.includes(c));      /* what makes sense of a damaged save */
+    s.hist = L.mend(p.hist);
+    if(Array.isArray(p.set)) s.set = only(p.set);
+    if(Array.isArray(p.off)) s.off = only(p.off);
+    if(Array.isArray(p.soon)) s.soon = only(p.soon);
+    s.name = typeof p.name === "string" ? p.name : "";
     if(Array.isArray(p.recent)) s.recent = p.recent;
     s.auto = p.auto !== false;
     if(!p.recent){                       /* saved before the levels: any he has never met come by parcel */
@@ -152,7 +155,6 @@ try {
       if(p.bring) s.soon = [L.upcoming(s)].filter(Boolean);
     }
     s.since = (p.since == null ? p.days : p.since) | 0;
-    s.stage = [3,4,5].includes(p.stage | 0) ? (p.stage | 0) : 3;
     s.sounds = p.sounds !== false;
     s.small = p.small !== false;
     s.praise = !!p.praise;
@@ -167,6 +169,7 @@ try {
     s.parcelDay = p.parcelDay || "";
     s.tiredOn = p.tiredOn || ""; s.forgive = p.forgive !== false; s.rest = p.rest ? { calm: p.rest.calm | 0 } : null;
     s.path = P.load(p.path);
+    s.pairs = p.pairs ? Pairs.size(p.pairs) : 0;
     s.choose = P.CHOICES.includes(p.choose) ? p.choose : p.choose === 5 ? P.GAMES.length : 2;      /* 5 was all of them, until there were six */
     s.minutes = P.minutes(p);
     s.started = !!p.started;
@@ -284,7 +287,10 @@ for(const btn of document.querySelectorAll("[data-home]")){
 /* ---------- grown-up settings ---------- */
 const panel = $("#panel"), letterGrid = $("#letterGrid"), littleGrid = $("#littleGrid"), warn = $("#warn"), nameIn = $("#kidname");
 
-/* Green: he has it. Outlined: it is on its way. Tap to add or take out. */
+const done = what => { warn.innerHTML = "<i></i>"; warn.firstChild.textContent = "Done. " + what; };      /* green; a warning is red */
+
+/* Green: he has it. Outlined: she has tapped it, and it comes next, by parcel, unless he knows
+   it already. Tap to add or take out. */
 function drawLetters(){
   const s = app.state;
   letterGrid.innerHTML = littleGrid.innerHTML = "";
@@ -308,7 +314,16 @@ function drawLetters(){
     });
     (L.little(c) ? littleGrid : letterGrid).appendChild(b);
   }
+  const it = s.soon.length < 2, them = it ? "it" : "them";
+  $("#coming").hidden = !s.soon.length;
+  $("#comingText").textContent = `${L.list(s.soon.map(L.spell))}: ${it ? "it comes next, in a parcel" : "they come next, one a day he plays, each in its parcel"}. If he knows ${them} already, put ${them} in now and the game will see for itself.`;
+  $("#knowsBtn").textContent = `He knows ${it ? "this one" : s.soon.length === 2 ? "both of these" : `all ${s.soon.length} of these`}`;
 }
+$("#knowsBtn").addEventListener("click", () => {
+  const n = app.state.soon.length;
+  L.knows(app.state); app.save(); warm(); drawLetters(); refreshProgress();
+  done(n < 2 ? "It is in the game now." : "They are in the game now.");
+});
 
 /* What he is on with every letter, hardest thing first, and what comes next. */
 function refreshProgress(){
@@ -338,7 +353,7 @@ over.addEventListener("click", () => {
   if(!sure){ over.textContent = "Tap again to clear his progress"; sure = setTimeout(calm, 5000); return; }
   calm(); startOver(JSON.stringify(app.state)); app.save(); warm();
   drawLetters(); refreshProgress();
-  warn.textContent = "Done. He starts again with " + app.state.set.join(", ") + ".";
+  done("He starts again with " + app.state.set.join(", ") + ".");
 });
 
 nameIn.addEventListener("input", () => {
@@ -354,14 +369,6 @@ nameIn.addEventListener("input", () => {
     warm();
   }
   app.save();
-});
-
-$("#ageSeg").addEventListener("click", e => {
-  const b = e.target.closest("button[data-stage]");
-  if(!b) return;
-  app.state.stage = b.dataset.stage | 0;
-  for(const x of $("#ageSeg").children) x.setAttribute("aria-pressed", x === b ? "true" : "false");
-  app.save(); refreshProgress();
 });
 
 function toggle(id, get, set){
@@ -429,8 +436,6 @@ function openPanel(){
   $("#swMusic").setAttribute("aria-pressed",  app.state.music   ? "true" : "false");
   $("#swPraise").setAttribute("aria-pressed", app.state.praise  ? "true" : "false");
   $("#swWord").setAttribute("aria-pressed",   app.state.sayWord ? "true" : "false");
-  for(const x of $("#ageSeg").children)
-    x.setAttribute("aria-pressed", (x.dataset.stage | 0) === app.state.stage ? "true" : "false");
   panel.hidden = false;
 }
 function closePanel(){ nameIn.blur(); panel.hidden = true; }
@@ -444,6 +449,7 @@ panel.addEventListener("click", e => { /* the finger that opened it is still com
 const start = $("#start"), go = $("#go");
 let hello = null, going = 0, met = null;
 function title(){
+  start.classList.remove("loading"); try { sessionStorage.removeItem("again"); } catch {}      /* from here on the button does something */
   app.current = "start"; Tune.want(true); start.hidden = false;
   if(!app.state.flat){ start.classList.add("soon"); setTimeout(() => start.classList.remove("soon"), 2000); }
   pack = real(app, "start", start, app.hello = hello = opening(start));

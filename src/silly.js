@@ -36,10 +36,11 @@ export function funny(how = "", rnd = Math.random){
   return last = others[Math.floor(rnd() * others.length)];
 }
 
-/* Resolves when it stands still again. Straight away if there is no joke, or things are to keep still. */
-export async function play(el, name, reduced){
+/* Resolves when it stands still again. Straight away if there is no joke, or things are to keep still.
+   Two may do it together (peek.js): then one of them is mute, or it is all heard twice over. */
+export async function play(el, name, reduced, mute = false){
   const s = SILLY[name]; if(!s || reduced || !el || !el.isConnected || !el.animate) return;
-  const timers = s.hear.map(([t, what, ...more]) => setTimeout(() => { if(el.isConnected) S[what](...more); }, t * s.ms));
+  const timers = mute ? [] : s.hear.map(([t, what, ...more]) => setTimeout(() => { if(el.isConnected) S[what](...more); }, t * s.ms));
   await el.animate(s.at.map(([offset, transform]) => ({ offset, transform, easing: "ease-in-out" })), { duration: s.ms }).finished.catch(() => {});
   if(!el.isConnected) timers.forEach(clearTimeout);
 }

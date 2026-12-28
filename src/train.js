@@ -63,6 +63,7 @@ export function makeTrain(app){
   let place = 0, spelling = false, sound = false;
   let wanted = null;                  /* the letter this train was made up for */
   let asks = 0;
+  let finds = 0, telling = 0;         /* which one she is telling him about: she asks for the next once it is told and has done its joke, and only once */
   const q = makeAsk(app, V.mayStop);             /* what counts as an answer: ask.js */
   let fair = false;                   /* everybody was still waiting when she asked, so it was a real choice */
 
@@ -163,7 +164,7 @@ export function makeTrain(app){
   /* ---------- one trip ---------- */
   async function trip(){
     const me = life;
-    phase = "arrive"; target = null; q.stop();
+    phase = "arrive"; target = null; telling = 0; q.stop();
     build(choose());
     roll(true);
     V.next(() => me === life && phase === "arrive", spelling ? V.named("look") || V.named("call") : trips % 3 === 2 ? V.named("turn") : V.has("react-here"));
@@ -182,6 +183,7 @@ export function makeTrain(app){
   const finishing = () => V.done();
 
   function ask(){
+    telling = 0;
     const left = crowd.filter(f => !f.gone).map(f => f.ch);
     if(!left.length) return;
     /* a name is spelled in order, so she asks for the next letter of it */
@@ -222,9 +224,11 @@ export function makeTrain(app){
     const me = life;
     idle = setTimeout(() => {
       if(me !== life || phase !== "load" || document.hidden) return;
-      if(!target && !V.talking()) return ask();
-      if(n > 2 && target) hint(); else for(const f of crowd) if(!f.gone) jiggle(f.el.firstChild, app.reduced);
-      if(n % 2 && target && !V.talking()) askFor(target);
+      /* The last one is still doing its joke. She used to ask for the next in the middle of it,
+         and again when it was over: quick as he was, he had found that one by then, and its name was cut off. */
+      if(!target){ if(V.talking() || telling && !n) return nudgeLater(n + 1); return ask(); }
+      if(n > 2) hint(); else for(const f of crowd) if(!f.gone) jiggle(f.el.firstChild, app.reduced);
+      if(n % 2 && !V.talking()) askFor(target);
       nudgeLater(n + 1);
     }, 4500);
   }
@@ -247,7 +251,7 @@ export function makeTrain(app){
       if(me === life && phase === "load" && target && mine === asks && !document.hidden) askFor(target);
       return;
     }
-    f.gone = true;
+    f.gone = true; const turn = telling = ++finds;
     for(const x of crowd) x.el.classList.remove("called");
     f.el.style.pointerEvents = "none";
     if(real){ s.round++; last = target; }
@@ -273,7 +277,7 @@ export function makeTrain(app){
     jiggle(w.el, app.reduced);
     const silly = async () => { if(joke && me === life && !target) await play(w.seat.firstChild, joke, app.reduced); };
     if(lastOne){ await spoken; await silly(); if(me === life) ready(); }
-    else { await spoken; if(joke) await silly(); else await V.wait(250); await finishing(); if(me === life && phase === "load" && !target) ask(); }
+    else { await spoken; if(joke) await silly(); else await V.wait(250); await finishing(); if(me === life && phase === "load" && turn === telling) ask(); }
   }
 
   /* its picture, on the word: over its head, or it is the picture itself */
@@ -311,8 +315,9 @@ export function makeTrain(app){
     engine.classList.add("go");
     const me = life;
     finishing().then(() => { if(me === life && phase === "ready") V.say(V.has("react-ready")); });      /* he may have just touched a wagon */
-    auto = setTimeout(() => { if(me === life && phase === "ready") depart(); }, 6000);
+    goesAlone();
   }
+  function goesAlone(){ const me = life; clearTimeout(auto); auto = setTimeout(() => { if(me === life && phase === "ready") depart(); }, 6000); }
 
   /* ---------- the ride ----------
    * The train stays where it is and the country goes past, each layer at its
@@ -469,6 +474,9 @@ export function makeTrain(app){
     if(y > size.rail + 20) flower(x, y); else balloon(x, y);
   });
 
+  /* only while there is one to find: not over what she is telling him about the last one */
+  app.$("#trainAgain").addEventListener("click", () => { if(phase === "load" && target){ V.hush(); askFor(target); nudgeLater(); } });
+
   function tapWagon(w){
     if(w.full) jiggle(w.seat.firstChild, app.reduced);
     else jiggle(w.el, app.reduced);
@@ -500,8 +508,8 @@ export function makeTrain(app){
   return {
     enter(){ stop(); round = 0; app.show("train"); trips = app.wear("train", world) * TRIPS; place = trips % PLACES.length;      /* on from where he got to last time, whichever day that was */
       world.dataset.place = PLACES[place]; trip(); down(); down = real(app, "train", world, solid); },
-    freeze(){ V.hush(); clearInterval(puffs); clearTimeout(idle); },
-    thaw(){ if(phase === "load"){ if(target) askFor(target); nudgeLater(); } if(train && train.classList.contains("rolling")) roll(true); },
+    freeze(){ V.hush(); clearInterval(puffs); clearTimeout(idle); clearTimeout(auto); },
+    thaw(){ if(phase === "load"){ if(target) askFor(target); nudgeLater(); } if(phase === "ready") goesAlone(); if(train && train.classList.contains("rolling")) roll(true); },
     leave(){ stop(); down(); }
   };
 }

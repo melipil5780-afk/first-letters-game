@@ -11,30 +11,32 @@ import { context, tapped } from "./sfx.js";
  * most of what she says would have been silently refused. An audio context is
  * unlocked once, by any tap at all, and after that every clip plays, instantly.
  *
- * So clips are decoded into the context the sound effects already use, and the
- * <audio> element is kept only for the moment before a clip has been decoded.
+ * So clips are decoded into the context the sound effects already use. One that is not in
+ * yet is waited for. A single <audio> is kept for a device where none of that works.
+ *
+ * (Until 28 December 2026 every clip had an <audio> of its own as well, more than a hundred
+ * of them, all woken by his first tap. A phone only lets a page have a few dozen.)
  */
-const cache = new Map();          /* name -> <audio>, the fallback */
-const decoded = new Map();        /* name -> AudioBuffer, or null while it loads */
+const decoded = new Map();        /* name -> AudioBuffer */
+const coming = new Map();         /* name -> the promise of one that is on its way */
+let desk = null, box = null;      /* where they are decoded; and the one <audio> */
 let busy = false;
 let playing = null;               /* { name, stop } for whatever is sounding */
 
-export function clip(name){
-  let a = cache.get(name);
-  if(!a){ a = new Audio("clips/" + name + ".mp3"); a.preload = "auto"; cache.set(name, a); }
-  return a;
-}
+const file = name => "clips/" + name + ".mp3";
+const speaker = () => box || (box = new Audio());
 
 function decode(name){
-  if(decoded.has(name)) return;
+  if(decoded.has(name)) return Promise.resolve();
+  if(coming.has(name)) return coming.get(name);
   const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  if(!Off || !window.fetch) return;
-  decoded.set(name, null);
-  fetch("clips/" + name + ".mp3")
+  if(!Off || !window.fetch) return Promise.resolve();
+  const p = fetch(file(name))
     .then(r => { if(!r.ok) throw 0; return r.arrayBuffer(); })
-    .then(b => new Off(1, 1, 44100).decodeAudioData(b))
-    .then(buf => decoded.set(name, buf))
-    .catch(() => decoded.delete(name));          /* try again another time */
+    .then(b => (desk = desk || new Off(1, 1, 44100)).decodeAudioData(b))
+    .then(buf => { decoded.set(name, buf); }, () => {})          /* it didn't come: try again another time */
+    .then(() => { coming.delete(name); });
+  coming.set(name, p); return p;
 }
 
 /* Have these in memory before they are wanted. The opening line comes with the very first
@@ -69,7 +71,7 @@ function unlock(){
   tapped();
   if(primed) return;
   primed = true;
-  for(const a of cache.values()){ try { a.load(); } catch {} }
+  const a = speaker(); if(a.paused !== false) try { a.load(); } catch {}      /* started by a tap once, it may play whatever it is given after that */
 }
 for(const e of ["touchend", "click", "keydown"])
   document.addEventListener(e, unlock, { capture: true, passive: true });
@@ -115,6 +117,7 @@ function about(name){
   facts.set(name, f); return f;
 }
 
+const PATIENT = 3000;             /* how long she waits for a recording that is still on its way */
 export function play(name){
   return new Promise(res => {
     stopClip();
@@ -123,11 +126,11 @@ export function play(name){
     const me = { name, stop(){ if(over) return; over = true; clearTimeout(t); halt(); if(playing === me) playing = null; res(); }, end(){ if(!over) ended = { name, at: performance.now() }; me.stop(); } };
     playing = me;
 
-    const c = context(), buf = decoded.get(name);
+    const c = context();
     const go = () => {
       const src = c.createBufferSource(), g = c.createGain();
       const { from, to, gain } = about(name);
-      src.buffer = buf; g.gain.value = gain; src.connect(g); g.connect(c.destination);
+      src.buffer = decoded.get(name); g.gain.value = gain; src.connect(g); g.connect(c.destination);
       src.onended = me.end;
       /* a few milliseconds of fade, or being cut short makes a click */
       halt = () => { try { const now = c.currentTime;
@@ -135,21 +138,25 @@ export function play(name){
       src.start(0, from, to - from);
       t = setTimeout(me.stop, (to - from) * 1000 + 700);
     };
-    if(c && buf && c.state === "running") return go();
-    /* just back from a call, or his very first tap: it is on its way, and an <audio> would
-       be refused, so she waits for it a moment rather than say nothing */
-    if(c && buf) return void Promise.race([c.resume().catch(() => {}), wait(500)]).then(() => { if(over) return; if(c.state === "running") go(); else element(); });
-    element();
-    function element(){
-    decode(name);
-    const a = clip(name);
-    a.onended = me.end;
-    halt = () => { a.onended = null; try { a.pause(); a.currentTime = 0; } catch {} };
-    try { a.currentTime = 0; } catch {}
-    const p = a.play();
-    if(p && p.catch) p.catch(me.stop);
-    t = setTimeout(me.stop, 9000);
-    }
+    const element = () => {
+      const a = speaker();
+      halt = () => { a.onended = null; try { a.pause(); } catch {} };
+      a.src = file(name); a.onended = me.end;
+      const p = a.play();
+      if(p && p.catch) p.catch(me.stop);
+      t = setTimeout(me.stop, 9000);
+    };
+    if(!c) return element();
+    if(decoded.has(name) && c.state === "running") return go();
+    /* It is still on its way, or he is just back from a call, or this is his very first tap.
+       An <audio> would be refused then, so she waits a moment rather than say nothing. */
+    const awake = c.state === "running" ? null : c.resume().catch(() => {});      /* asked for now, while it is still his tap */
+    (async () => {
+      if(!decoded.has(name)) await Promise.race([decode(name), wait(PATIENT)]);
+      if(!over && c.state !== "running") await Promise.race([awake || c.resume().catch(() => {}), wait(500)]);
+      if(over) return;
+      if(decoded.has(name) && c.state === "running") go(); else element();
+    })();
   });
 }
 
@@ -290,17 +297,23 @@ export function dragVoice(name, perPx = 170, minGap = 420){
   };
 }
 
+/* Fetch what she may be about to say, what he needs first: the question, his letters, and
+   then everything else she has actually recorded (from the generated manifest: a list
+   written out by hand here went stale the moment a new clip was added, and the failure was
+   silent). A few at a time, so that one that is wanted now isn't behind a hundred others. */
+const AT_ONCE = 6;
+let line = [], loading = 0;
 export function warm(set, wordFor){
-  /* Everything she has actually recorded, from the generated manifest, rather
-     than a list written out by hand here — that list went stale the moment a
-     new clip was added, and the failure was silent. */
-  const names = [].concat(CLIPS.react, CLIPS.cheer, CLIPS.retry, CLIPS.prompt,
-                          CLIPS.open, CLIPS.end, CLIPS.name, CLIPS.party, CLIPS.touch);
-  for(const c of set){
-    names.push(letterClip(c), soundClip(c));
-    names.push(wordClip(wordFor(c)), CLIPS.sayit[c.toUpperCase()]);
+  line = [...new Set([].concat(CLIPS.prompt,
+    set.flatMap(c => [letterClip(c), soundClip(c), wordClip(wordFor(c))]), set.map(c => CLIPS.sayit[c.toUpperCase()]),
+    CLIPS.react, CLIPS.cheer, CLIPS.name, CLIPS.party, CLIPS.touch, CLIPS.retry, CLIPS.open, CLIPS.end))].filter(Boolean);
+  more();
+}
+function more(){
+  while(loading < AT_ONCE && line.length){
+    const n = line.shift(); if(decoded.has(n) || coming.has(n)) continue;
+    loading++; decode(n).then(() => { loading--; more(); });
   }
-  for(const n of names){ if(!n) continue; decode(n); clip(n); }
 }
 
 /* Praise. Every recording but one names what he DID ("You found it!").

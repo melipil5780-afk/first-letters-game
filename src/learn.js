@@ -156,16 +156,12 @@ export function teachOrder(name){
   return out;
 }
 
-/* His age, which only sets limits: the most letters he is ever asked to choose
-   between, and the usual number of days of play between new letters. */
-export const STAGES = {
-  3: { label: "Just three",               most: 3, every: 2 },
-  4: { label: "Three and a half to four", most: 4, every: 2 },
-  5: { label: "Four and up",              most: 5, every: 1 }
-};
-export const stageOf = n => STAGES[n] || STAGES[3];
-
 export function blank(){ return {box:0, seen:0, right:0, wrong:0, last:-99}; }
+
+/* What was saved about his letters, as far as it makes sense. One damaged entry used to stop
+   the whole game from opening. */
+export const mend = hist => Object.fromEntries(Object.entries(hist && typeof hist === "object" ? hist : {})
+  .filter(([c, a]) => LETTERS.includes(c) && a && typeof a === "object" && !Array.isArray(a)));
 
 export function card(hist, c){
   var x = hist[c];
@@ -184,8 +180,12 @@ export function form(s){
   return { n, right, how: n < 12 ? "new" : right / n >= .85 ? "easy" : right / n < .55 ? "hard" : "well" };
 }
 
-/* How many letters he chooses between. A brand new letter gets one rival. */
-const room = s => Math.min(stageOf(s.stage).most, { easy: 4, hard: 2 }[form(s).how] || 3);
+/* How many letters he chooses between. A brand new letter gets one rival.
+   There was an age to set here until 28 December 2026. It made no practical difference:
+   three pretend children, 24 lives each, met and learned as many letters at every setting
+   (docs/teaching-model.md, 2). A boy of three and a boy of four are told apart by how they do,
+   and by what they know already, which a grown-up can say: see knows(). */
+const room = s => ({ easy: 4, hard: 2 }[form(s).how] || 3);
 export const choices = (s, c) => tired(s) || card(s.hist, c).box < 1 ? 2 : room(s);
 
 /* Ask for it by its sound? Always while he is learning the sound, and every other
@@ -343,8 +343,7 @@ export function helped(s, c){
  * was all parcels and no playing. He meets them by matching what he sees (Meeting it, in
  * LEVELS), so nothing is asked that he can't answer. After that he sets the pace:
  *   - usually one every other day that he plays (Piasta and Wagner's preschoolers got
- *     three or four a week), daily from four years old, if he finds it easy, or if he
- *     plays a lot (newDay);
+ *     three or four a week), daily if he finds it easy, or if he plays a lot (newDay);
  *   - none while he is still meeting NEW_AT_ONCE others, or finding it hard;
  *   - never two in a day, and a parcel he walks away from waits for another day;
  *   - but after STUCK_AFTER days of play one comes anyway. A hard letter must not
@@ -361,7 +360,8 @@ export const MOST_NEW = 5;
 export const STUCK_AFTER = 5;
 export const isNew = (hist, c) => card(hist, c).box < SETTLED;
 export const learning = (hist, set) => set.filter(c => isNew(hist, c));
-export const every = s => form(s).how === "easy" ? 1 : stageOf(s.stage).every;
+export const USUALLY = 2;
+export const every = s => form(s).how === "easy" ? 1 : USUALLY;
 
 /* How much he plays sets the pace too. A day he plays counts one, a day he plays a lot
    counts two, and a day he only opened it and wandered off counts nothing. */
@@ -449,7 +449,19 @@ export function join(s, c){
   touched(s.hist, c);
 }
 
-const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+/* A grown-up says he knows these already, which many boys of four do. All of them are his at
+   once, with no parcels: he would open one a day for weeks to be shown letters he knows. She
+   asks for them by ear, so he shows it himself. One he misses goes back to being matched, and
+   nothing new comes until he has shown nearly all of them (learning, above). */
+export function knows(s, them = s.soon || []){
+  for(const c of them){
+    if(!s.set.includes(c)) s.set.push(c);
+    const a = touched(s.hist, c); a.box = Math.max(a.box | 0, EAR);
+  }
+  s.soon = (s.soon || []).filter(c => !them.includes(c)); s.off = (s.off || []).filter(c => !them.includes(c));
+}
+
+export const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 const cap = t => t[0].toUpperCase() + t.slice(1);
 const days = n => n === 1 ? "1 more day" : n + " more days";
 
@@ -464,6 +476,7 @@ export function plan(s){
   if(tiredToday(s)) return it + " waits for another day, because he had enough today.";
   const busy = learning(s.hist, s.set).map(spell), late = days(STUCK_AFTER - s.since);
   if(form(s).how === "hard") return it + " is waiting, because it is hard for him just now. It comes when it gets easier.";
+  if(busy.length > MOST_NEW + 1) return it + " is waiting while the game finds out how well he knows the ones he has: " + busy.length + " still to show.";
   if(tooMuch(s)) return it + " is waiting, because he is still getting to know " + list(busy) + ". It comes when he can find one of those by ear.";
   if(busy.length >= NEW_AT_ONCE) return it + " is waiting, because he is still getting to know " + list(busy) +
     ". It comes when he can find one of those by ear, or after he plays on " + late + ".";
@@ -477,7 +490,7 @@ export function report(s){
   const lately = f.right + " of his last " + f.n + " answers were right. ";
   const enough = tiredToday(s) ? "The last time he played he seemed to have had enough: he kept missing letters he knows. Those misses were not counted, and he got easy ones instead. " : "";
   return enough + (f.how === "new" ? "Too soon to say. After about twelve answers the game starts to fit itself to him."
-    : lately + (f.how === "easy" ? "That is easy for him" + (more ? ", so new letters can come every day he plays." : ".")
+    : lately + (f.how === "easy" ? "That is easy for him" + (more ? ", so new letters can come every day he plays. If he knows more than the green ones below, tap those too." : ".")
     : f.how === "hard" ? "That is hard for him, so he gets fewer to choose from" + (more ? ", and new letters wait." : ".")
     : "That is a good level for him, so it stays as it is.") + " He chooses between up to " + room(s) + " letters.");
 }
