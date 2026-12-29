@@ -80,7 +80,7 @@ const HANGS = "gjpqy", DROP = 20;
 export const lineOf = ch => GLYPH.y - HANGS.includes(ch) * DROP;
 const eyesUp = ch => EYES_UP[ch] || (ch === ch.toUpperCase() ? 40 : 51 - HANGS.includes(ch) * DROP);
 
-/* The same numbers are used by the mud in wash.js, which has to line up. */
+/* The same numbers are used in wash.js, to find where a letter is under the foam. */
 export const GLYPH = { w: 100, h: 130, x: 50, y: 112, size: 100 };
 
 let made = 0;

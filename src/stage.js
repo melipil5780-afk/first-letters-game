@@ -247,8 +247,8 @@ void main(){
 }`;
 const FACE_F = LOOK + LIGHT + PARTS + `
 out vec4 o;
-uniform sampler2D uUnder, uPaint, uOver, uMud;
-uniform vec3 uCol; uniform vec2 uLean, uGaze; uniform float uLid, uShut, uA, uMuddy, uPlain, uPxU, uThick, uWarm, uRim, uFree;
+uniform sampler2D uUnder, uPaint, uOver;
+uniform vec3 uCol; uniform vec2 uLean, uGaze; uniform float uLid, uShut, uA, uPlain, uPxU, uThick, uWarm, uRim, uFree;
 vec3 L3; float sh;
 vec3 lit(vec3 c, vec3 n, float gloss){
   float d = max(dot(n, L3) * .85 + .15, 0.);
@@ -319,15 +319,7 @@ void main(){
     vec3 c = lit(base, n, .42);
     c *= mix(.62, 1., smoothstep(-.4, 1.1, d));
     float in_ = smoothstep(-uPxU, uPxU, d);
-    if(uMuddy > .001){                                 /* mud: thick, brown and wet, and gone where he has rubbed */
-      vec2 m = vec2(vU.x / 100., vU.y / 130.); vec4 M = texture(uMud, m); if(m.x < 0. || m.x > 1. || m.y > 1.) M = vec4(0.);
-      float f = 1. / 260.; float hx = texture(uMud, m + vec2(f, 0.)).a - texture(uMud, m - vec2(f, 0.)).a, hy = texture(uMud, m + vec2(0., f)).a - texture(uMud, m - vec2(0., f)).a;
-      float la = noise(vU * .16), lb = noise(vU * .16 + vec2(.35, 0.)), lc = noise(vU * .16 + vec2(0., .35));
-      vec3 mn = normalize(vec3(-vec2(hx, hy) * .9 + (la - vec2(lb, lc)) * 1.5 - g * puff * .7, 1.));
-      vec3 mc = lin(mix(vec3(.40, .26, .14), vec3(.60, .42, .25), noise(vU * .10 + 5.)));
-      float ma = smoothstep(.25, .75, M.a) * uMuddy;
-      over(acc, c, in_); over(acc, lit(mc, mn, .75), ma);
-    } else over(acc, c, in_);
+    over(acc, c, in_);
   }
   if(uHas.z > .5 && uDress > .01) cut(acc, uOver, uOverD, 3., uDress);
   if(uEyes > .5){ eye(acc, uEyeX - 12.5); eye(acc, uEyeX + 12.5); }
@@ -588,22 +580,22 @@ export function people(gl, program){
     if(!gaze && touched && touched.left > 0){ const dx = touched.x - r.cx, dy = touched.y - r.y - r.h * .3, l = Math.max(60, Math.hypot(dx, dy)); gaze = [dx / l, dy / l]; }
     const g = memo.gaze; gaze = gaze || [Math.sin(t * .4 + memo.beat) * .25, 0]; const q = dt ? Math.min(1, dt * 9) : 1; g[0] += (gaze[0] - g[0]) * q; g[1] += (gaze[1] - g[1]) * q;
     const b = (t + memo.beat) % 4.6;
-    return { ...memo, X, Y, kx, ky, z, a: o.a == null ? 1 : o.a, lid: b < .16 && !calm ? Math.sin(b / .16 * 3.14) : 0, gaze: g, mud: o.mud, muddy: o.fade == null ? 1 : o.fade, eyes: 1 - (memo.faced && memo.dress > .5 ? 1 : 0),
+    return { ...memo, X, Y, kx, ky, z, a: o.a == null ? 1 : o.a, lid: b < .16 && !calm ? Math.sin(b / .16 * 3.14) : 0, gaze: g, eyes: 1 - (memo.faced && memo.dress > .5 ? 1 : 0),
              feet: !memo.legless && !(memo.barefoot && memo.dress > .5), warm: o.warm == null ? 1 : o.warm, thick: o.thick || 11, free: o.free || 0 };
   }
   /* a picture, standing up; x, y is its middle */
   const pictured = (d, x, y, z, unit, plain = true, a = 1) => d && d.pic && d.dist ? { under: d, X: x - 50 * unit, Y: y - 74 * unit, kx: unit, ky: unit, z, a, col: [1, 1, 1], eyes: 0, feet: false, dress: 1, shut: 0, lid: 0, gaze: [0, 0], eye: 50, warm: 1, thick: 4, plain } : null;
   const tex = (n, texture_) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(T, texture_ || none); };
-  const UNITS = { uGlyph: 1, uUnderD: 2, uOverD: 3, uUnder: 4, uPaint: 5, uOver: 6, uMud: 7 };
+  const UNITS = { uGlyph: 1, uUnderD: 2, uOverD: 3, uUnder: 4, uPaint: 5, uOver: 6 };
   function draw(f, q, casting, see){
     const u = f.under && f.under.dist, o = f.over && f.over.dist, paint = f.paint && f.paint.pic, dress = f.dress * (f.glyph && !paint ? 0 : 1);
     q("uAt", f.X, f.Y, f.kx, f.ky); q("uZ", f.z); q("uAll", ...ALL); q("uHas", f.glyph ? 1 : 0, u ? 1 : 0, o ? 1 : 0, f.feet ? 1 : 0);
     q("uEyes", f.eyes); q("uEyeX", f.eye); q("uEyeY", f.eyeY || 40); q("uDress", dress);
     tex(1, f.glyph); tex(2, u); tex(3, o);
     if(!casting){
-      tex(4, u && f.under.pic); tex(5, paint); tex(6, o && f.over.pic); tex(7, f.mud);
+      tex(4, u && f.under.pic); tex(5, paint); tex(6, o && f.over.pic);
       const c = f.col.map(v => Math.pow(v, 2.2)), cxw = f.X + 50 * f.kx, cyw = f.Y + 80 * f.ky, z = see.F + f.z;
-      q("uCol", ...c); q("uGaze", ...f.gaze); q("uLid", f.lid); q("uShut", f.shut); q("uA", f.a); q("uMuddy", f.mud ? f.muddy : 0); q("uPlain", f.plain ? 1 : 0); q("uWarm", f.warm); q("uThick", f.thick); q("uFree", f.free || 0); q("uRim", f.rim == null ? 3.5 : f.rim);
+      q("uCol", ...c); q("uGaze", ...f.gaze); q("uLid", f.lid); q("uShut", f.shut); q("uA", f.a); q("uPlain", f.plain ? 1 : 0); q("uWarm", f.warm); q("uThick", f.thick); q("uFree", f.free || 0); q("uRim", f.rim == null ? 3.5 : f.rim);
       /* its back is further off, so it sits a little nearer the middle of the view */
       q("uLean", clamp((see.cx - cxw) / z * 1.15, -.42, .42), clamp((see.cy - cyw) / z * 1.15, -.42, .42) || .1);
       q("uPxU", Math.max(.12, .75 * (1 + f.z / see.F) / (f.kx * see.px)));
@@ -833,11 +825,11 @@ async function begin(){
   /* The flat pictures were there all along, so there is always something to see. */
   function quit(){ close(); }
 
-  const mud = texture(() => {});
+  const wiped = texture(() => {});
   return { open, close, st, where: () => host, on: () => !!host && !lost, ready: letters => { for(const c of letters) glyph(c); },
-    /* the mud he is rubbing off, straight from the canvas bath time draws it on */
-    mudFrom(cv){ gl.activeTexture(gl.TEXTURE7); gl.bindTexture(T, mud); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(T, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      for(const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(T, k, gl.LINEAR); for(const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(T, k, gl.CLAMP_TO_EDGE); return mud; },
+    /* what the plow has cleared, straight from the canvas plow.js draws it on */
+    clearedFrom(cv){ gl.activeTexture(gl.TEXTURE7); gl.bindTexture(T, wiped); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(T, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      for(const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(T, k, gl.LINEAR); for(const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(T, k, gl.CLAMP_TO_EDGE); return wiped; },
     once: () => frame(.016), stats: () => ({ px, cap, size: canvas.width + "x" + canvas.height, error: gl.getError(), corners: [...meshes].filter(([, m]) => m.used).map(([n, m]) => [n, m.n * m.used, m.used]).sort((a, b) => b[1] - a[1]) }) };
 }
 

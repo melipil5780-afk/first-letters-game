@@ -59,7 +59,8 @@ export function makePeek(app){
   }
   function swing(k, open){
     k.open = open; k.shown = false; k.el.classList.toggle("open", open); k.el.setAttribute("aria-label", open ? "Letter " + k.ch : "A door");
-    if(!open){ k.el.classList.remove("told", "glad"); k.f.classList.remove("dressed"); }
+    if(open) k.el.classList.remove("knock");                 /* a door shakes, a letter never does */
+    else { k.el.classList.remove("told", "glad"); k.f.classList.remove("dressed"); }
   }
   /* one after another, as if they were a row of dominoes */
   const inTurn = (f, ms, me = life) => { cards.forEach((k, i) => setTimeout(() => { if(me === life) f(k, i); }, i * ms)); return V.wait(cards.length * ms); };

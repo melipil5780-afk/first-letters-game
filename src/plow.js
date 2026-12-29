@@ -325,7 +325,7 @@ export function makePlow(app){
 
   const solid = snowfield(world, { get geo(){ return geo; }, get job(){ return job; }, get plot(){ return plot; }, get phase(){ return phase; }, truck, arrows, FALL,
     /* what he has cleared, for the snow to be drawn with */
-    done(){ if(sent !== wiped){ sent = wiped; skin = stageNow().mudFrom(mask); } return skin; } });
+    done(){ if(sent !== wiped){ sent = wiped; skin = stageNow().clearedFrom(mask); } return skin; } });
   let down = () => {}, sent = -1, skin = null;
   const run = on => { cancelAnimationFrame(raf); was = 0; if(on) raf = requestAnimationFrame(step); };
 

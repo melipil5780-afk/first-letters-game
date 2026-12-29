@@ -388,6 +388,7 @@ const FITS = {
   pop:    ["pop", "wow", "haha", "ooh"],                  /* an empty bubble, a balloon */
   water:  ["splash", "haha", "ooh"],
   tickle: ["haha", "silly", "boing"],                     /* a letter, the sun, a door he shuts */
+  foam:   ["ooh", "aah", "wow"],                          /* something shows in the foam */
   pour:   ["more", "wow", "ooh"],
   poured: ["wow", "lookatthat", "ooh"],                   /* the last of the cake, sprinkles */
 };
