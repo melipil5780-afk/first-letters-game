@@ -49,6 +49,10 @@ export const MAKE = {
   string: () => shape.tube([0, 1, 2, 3, 4, 5, 6].map(i => [Math.sin(i * 1.1) * .12, i / 6, 0]), .022, 6),
   bell: () => shape.spin([[0, -1], [.22, -.98], [.46, -.80], [.56, -.42], [.66, -.18], [1, .02], [1, .08], [.90, .08], [0, -.10]], 24, .5),
   pennant: () => shape.slab([[0, -.5], [1, 0], [0, .5]], .06, .02), sheet: () => shape.slab([[0, -1], [.72, 0], [0, 1.15], [-.72, 0]], .05, .02),
+  /* a house front: a wall that goes up to a point, and one side of the roof */
+  front: () => shape.slab([[-.41, 0], [-.41, -.68], [0, -1.33], [.41, -.68], [.41, 0]], .56, .02), slope: () => shape.box(1, 1, 1, .14, 1, false),
+  arch: () => shape.slab([[-.17, 0], [-.17, -.36], ...[1, 2, 3, 4, 5, 6, 7].map(i => { const a = Math.PI * (1 - i / 8); return [Math.cos(a) * .17, -.36 - Math.sin(a) * .17]; }), [.17, -.36], [.17, 0]], .05, .012),
+  plate: () => shape.spin([[0, -.09], [.88, -.09], [1, -.05], [1, .05], [0, .05]], 36, .5),
   duck: () => shape.ball(10, p => { const t = Math.max(0, -p[0]) ** 2; return [p[0] * 1.25, p[1] * .56 - t * .22, p[2] * .52 * (1 - t * .5)]; }), wing: () => shape.ball(7, p => [p[0] * (1 - Math.max(0, -p[2]) * .4), p[1] * .10, p[2]]),
   ground: () => { const g = []; const X = [-1, 1], Z = [0, 1]; for(const t of [[[X[0], 0, Z[0]], [X[1], 0, Z[0]], [X[1], 0, Z[1]]], [[X[0], 0, Z[0]], [X[1], 0, Z[1]], [X[0], 0, Z[1]]]]) for(const p of t) g.push(...p, 0, -1, 0); return g; }
 };
@@ -244,10 +248,34 @@ export function railway(world, ride){
       for(let i = 0; i < 7; i++){ const y = 1.3 + i * .30, x = Math.sin(i * .9 - (st.calm ? 0 : st.t * 2.2)) * .16 * (1 + i * .12); put("dot", chain(t, M.at(x, y, 0, i % 2 ? .06 : .13, i % 2 ? .10 : .07, .05)), i % 2 ? WHITE : rgb(["#5aa9e6", "#7cc06f", "#ff9fbd", "#ffd45c"][i / 2])); }
     }
   }
+  /* How near to him something standing at y on the screen is, how much faster it goes by there than the
+     line does, and how far the hill has to go before the whole of it is out of sight. */
+  const lens = y => { const { clientWidth: W, clientHeight: H } = world, cy = H * .275, G = H * 1.04, w = world.querySelector(".wagon"), u = w && w.offsetWidth || W / 4, k = (G - cy) / (H * .52 - cy + u * .055);
+    return { near: ride.fast() * k / ((G - cy) / (y - cy)), clear: (W + u * 1.5) / ride.fast() }; };
+  const back = y => st.F * Math.max(.02, (G - st.cy) / (y - st.cy) - 1);
+
+  /* ---------- where they live ---------- */
+  function cottage(el, P, i){
+    const r = st.rect(el), z = back(Math.min(st.H * 1.02, el.offsetTop + el.offsetHeight)), k = st.k(z), s = r.w * k, x = st.wx(r.cx, z), o = { gloss: .04 }; if(r.x > st.W * 1.15 || r.x + r.w < -st.W * .15) return;
+    const home = el.classList.contains("in"), wall = rgb(P.night ? "#d8c9b4" : "#fbf0dc"), roof = P.snow ? WHITE : rgb("#c9573f"), at = (a, b, c = 0) => M.at(x + a * s, G - b * s, z + (.28 + c) * s);
+    st.touch(x, G - 3, z + s * .1, s * .56, .34, .5);
+    st.put(m("block"), chain(at(.24, 1.12), M.at(0, 0, 0, s * .13, s * .50, s * .13)), rgb("#b98a6a"), o); st.put(m("block"), chain(at(.24, 1.38), M.at(0, 0, 0, s * .17, s * .06, s * .17)), P.snow ? WHITE : rgb("#a2755a"), o);
+    st.put(m("front"), chain(at(0, 0), M.at(0, 0, 0, s)), wall, o);
+    for(const e of [-1, 1]) st.put(m("slope"), chain(at(e * .235, 1.015, -.02), M.rz(e * 1.008), M.at(0, 0, 0, s * .90, s * .085, s * .72)), roof, { gloss: .1 });
+    st.put(m("arch"), chain(at(0, 0, -.30), M.at(0, 0, 0, s)), rgb(home ? "#ffd873" : "#3d7fa8"), { gloss: .3, glow: home ? .5 : 0 });
+    const f = z - .06 * s, Y = G - .85 * s;
+    st.put(m("plate"), chain(M.at(x, Y, f), M.rx(H2), M.at(0, 0, 0, s * .285)), rgb(home ? "#ffc62e" : "#f0b95a"), { gloss: .6, glow: home ? .5 : .1 });
+    st.put(m("plate"), chain(M.at(x, Y, f - .02 * s), M.rx(H2), M.at(0, 0, 0, s * .245)), home ? [1, .96, .80] : [.99, .98, .95], { gloss: .1, glow: home ? .5 : .28 });
+    if(home && !st.calm) for(let j = 0; j < 3; j++){ const a = (st.t * .30 + j / 3 + i * .17) % 1; st.puff(x + s * (.24 + a * .16), G - s * (1.45 + a * .34), z + s * .28, s * (.05 + a * .08), [1, 1, 1], .7 * (1 - a)); }      /* somebody is home: there is a fire in the stove */
+    const p = el.querySelector(".pic"), im = p && p.querySelector("svg"), q = p && st.rect(im || p); if(!p) return;
+    const rise = (r.y + r.h * .38 - (im ? q.cy : q.y)) / r.w, big = im ? q.w / r.w / .37 : 1;
+    st.picture(im ? st.drawing("w" + p.innerHTML.length + p.textContent, im.innerHTML, "-30 -24 160 140") : st.emoji(p.textContent), x, Y - rise * s, f - .09 * s, s * .0036 * big, true, 1, "sign");
+  }
   const y0 = (el, z) => st.wy(el.offsetTop + el.offsetHeight, z);
   const tint = el => { const h = /hsl\((\d+) (\d+)% (\d+)%/.exec(el.innerHTML); return h ? hsl(+h[1], h[2] / 100, h[3] / 100) : [1, .7, .7]; };
 
   return {
+    lens,
     size(s){ st = s; made = ""; },
     frame(s, dt){
       st = s;
@@ -285,6 +313,11 @@ export function railway(world, ride){
           const w = el.offsetWidth, z = z0 + w * .32, x = st.wx(el.offsetLeft + w / 2, z), Q = w * st.k(z);
           for(const [dy, q] of [[-.98, .92], [-.80, .92]]) st.puff(x, y0(el, z) + dy * Q, z, Q * q, [1, .93, .45], .95, 3);
         }
+      }
+      [...world.querySelectorAll(".cottage")].forEach((el, i) => cottage(el, P, i));
+      for(const el of world.querySelectorAll(".landed")){       /* off the train and over to its own door */
+        const a = el.getAnimations ? el.getAnimations()[0] : null, p = a ? 1 - (a.effect.getComputedTiming().progress ?? 1) : 0, z0 = back(Math.min(H * 1.02, el.offsetTop + el.offsetHeight * .97)), f = el.firstElementChild;
+        if(f) st.friend(f, z0 + (seat - z0) * p, p > 0 ? {} : { on: G });
       }
       for(const el of world.querySelectorAll(".flower")){
         const w = age(el); if(!w.z){ const x = parseFloat(el.style.left), y = parseFloat(el.style.top); w.z = st.F * Math.max(.02, (G - st.cy) / (Math.min(H * .985, y + 14) - st.cy) - 1); w.x = st.wx(x, w.z); w.c = tint(el); }

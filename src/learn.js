@@ -220,13 +220,17 @@ export function rivals(s, c, sound, rnd = Math.random, last = null){
   const twin = x => sound && "CKQ".includes(big(c)) && "CKQ".includes(big(x));
   const near = x => sound ? "AEIOU".includes(big(c)) && "AEIOU".includes(big(x)) : rhymes(c, x);
   const cost = x => (ready ? 0 : alike(c, x) * 200 + near(x) * 100) + (box < EAR && little(c) && !little(x)) * 20 + (last && big(x) === big(last)) * 3 - owed(x);
-  const same = x => x === (little(c) ? "I" : "l");      /* a big I and a little l are one and the same to look at */
-  const all = shuffle(s.set.filter(x => big(x) !== big(c) && !twin(x) && !same(x)), rnd).sort((a, b) => cost(a) - cost(b)), n = choices(s, c) - 1;
-  if(!ready) return all.slice(0, n);
+  const all = shuffle(s.set.filter(x => big(x) !== big(c) && !twin(x) && x !== (little(c) ? "I" : "l")), rnd).sort((a, b) => cost(a) - cost(b)), n = choices(s, c) - 1;
+  /* nor a B and a b next to each other, if there is anybody else */
+  const take = l => { const out = []; for(const x of l) if(out.length < n && !out.some(y => clash(x, y))) out.push(x); for(const x of l) if(out.length < n && !out.includes(x)) out.push(x); return out; };
+  if(!ready) return take(all);
   /* telling it apart: at least one that looks like it, and more often two */
   const like = all.filter(x => alike(c, x)), some = like.slice(0, Math.max(1, rnd() < .6 ? n : n - 1));
-  return some.concat(all.filter(x => !some.includes(x))).slice(0, n);
+  return take(some.concat(all.filter(x => !some.includes(x))));
 }
+/* Two that can't both be asked for, one after the other: a B and a b have one name, and a big I and a
+   little l are one and the same to look at. */
+export const clash = (a, b) => big(a) === big(b) || a + b === "Il" || a + b === "lI";
 
 /* The next question, the same way in every game: which letter, by name or by sound, and
    what goes next to it. The first of a sitting is one he knows, and so is every one while
@@ -236,11 +240,25 @@ export function question(s, last = null, pool = s.set, rnd = Math.random){
   const ch = s.firstOfSession || tired(s) ? opener(s.hist, tired(s) && other.length ? other : pool, rnd) : pick(s.hist, pool, s.round, last, rnd);
   s.firstOfSession = false;
   const sound = bySound(s, ch), wrong = rivals(s, ch, sound, rnd, last);
-  const owe = (c, n) => { const a = s.hist[c] || (s.hist[c] = blank()); a.owed = Math.max(-OWED, Math.min(OWED, (a.owed || 0) + n)); };
-  owe(ch, wrong.length); for(const x of wrong) owe(x, -1);
+  owing(s, ch, wrong);
   return { ch, sound, group: [ch, ...wrong] };
 }
 const OWED = 10;
+function owing(s, ch, wrong){
+  const owe = (c, n) => { const a = s.hist[c] || (s.hist[c] = blank()); a.owed = Math.max(-OWED, Math.min(OWED, (a.owed || 0) + n)); };
+  owe(ch, wrong.length); for(const x of wrong) owe(x, -1);
+}
+
+/* The train asks twice about the same few: who gets on, and a ride later who gets off. The
+   second time it is one he missed on the platform, if there was one: he has been told since,
+   and now he can know it. Otherwise it is any but the one he was asked first, chosen the way
+   every letter is. Null if there is nothing to choose. */
+export function again(s, group, first, missed = [], rnd = Math.random){
+  const mine = group.filter(c => s.set.includes(c)); if(mine.length < 2) return null;
+  const ch = mine.find(c => missed.includes(c)) || pick(s.hist, mine, s.round, first, rnd);
+  owing(s, ch, mine.filter(c => c !== ch));
+  return ch;
+}
 
 /* He answered. How much does that say?
  *

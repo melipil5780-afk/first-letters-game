@@ -82,7 +82,7 @@ export const talking = () => busy || !!playing;
 /* May what he touches be answered at once? Yes if she is quiet, or only at "Where is the...".
    Never in the middle of a name; but once the name is out, its sound gives way if he has
    already gone on to another one, the same as behind the doors. */
-export const mayStop = () => !talking() || (playing ? /^(prompt-(can|where)|sound-)/.test(playing.name) : /^letter-/.test(ended.name));
+export const mayStop = () => !talking() || (playing ? /^(prompt-(can|where)|sound-|~)/.test(playing.name) : /^letter-/.test(ended.name));
 
 /* Stop talking, at once. A child's finger always wins over a recording that is
    still playing: nothing he touches should sit there doing nothing because she
@@ -117,19 +117,26 @@ function about(name){
   facts.set(name, f); return f;
 }
 
+/* The same recording from the far end of a tunnel: said again, softly, once she has finished.
+   Never while she is still saying it. A room that rings makes speech harder to follow, and most of
+   all for the youngest, and B, D and V are a hair apart as it is. */
+export const echo = name => "~" + name;
+const AWAY = .36;
+
 const PATIENT = 3000;             /* how long she waits for a recording that is still on its way */
-export function play(name){
+export function play(called){
+  const far = called[0] === "~", name = far ? called.slice(1) : called;
   return new Promise(res => {
     stopClip();
     if(document.hidden) return res();            /* never from a hidden tab */
     let t = 0, over = false, halt = () => {};
-    const me = { name, stop(){ if(over) return; over = true; clearTimeout(t); halt(); if(playing === me) playing = null; res(); }, end(){ if(!over) ended = { name, at: performance.now() }; me.stop(); } };
+    const me = { name: called, stop(){ if(over) return; over = true; clearTimeout(t); halt(); if(playing === me) playing = null; res(); }, end(){ if(!over) ended = { name: called, at: performance.now() }; me.stop(); } };
     playing = me;
 
     const c = context();
     const go = () => {
       const src = c.createBufferSource(), g = c.createGain();
-      const { from, to, gain } = about(name);
+      const { from, to, gain: loud } = about(name), gain = far ? loud * AWAY : loud;
       src.buffer = decoded.get(name); g.gain.value = gain; src.connect(g); g.connect(c.destination);
       src.onended = me.end;
       /* a few milliseconds of fade, or being cut short makes a click */
@@ -141,7 +148,7 @@ export function play(name){
     const element = () => {
       const a = speaker();
       halt = () => { a.onended = null; try { a.pause(); } catch {} };
-      a.src = file(name); a.onended = me.end;
+      a.src = file(name); a.onended = me.end; a.volume = far ? AWAY : 1;
       const p = a.play();
       if(p && p.catch) p.catch(me.stop);
       t = setTimeout(me.stop, 9000);
@@ -216,7 +223,8 @@ export function blurt(name){ if(name){ turn++; busy = false; play(name); } }
 /* A letter he touches while nothing is being asked says who it is, but never on top of her:
    drummed on, they used to cut each other off and he heard "b", "d", "b" and no names.
    False if she was talking; then it only wobbles. */
-export function label(c){ if(!free()) return false; blurt(letterClip(c)); return true; }
+export const label = c => quietly(letterClip(c));
+export function quietly(name){ if(!name || !free()) return false; blurt(name); return true; }
 
 /* She has something to say next. Until she does, what he touches makes no more words: a boy
    who never stopped tapping kept her saying names, and the next question never came. */

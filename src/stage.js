@@ -714,10 +714,10 @@ async function begin(){
     letter(ch, x, y, z, ux, uy, col, thick = 20){
       faces.push({ glyph: glyph(ch), X: x - 50 * ux, Y: y - 112 * uy, kx: ux, ky: uy, z, a: 1, col, eyes: 0, feet: false, dress: 0, shut: 0, lid: 0, gaze: [0, 0], eye: 50, warm: 1, thick, rim: 5, flat: true });
     },
-    /* a picture, standing up. `up`: it is in the air, so it has a light behind it and no shadow */
+    /* a picture, standing up. `up`: it is in the air, so it has a light behind it and no shadow. "sign": it is on a sign, so it has neither */
     picture(d, x, y, z, unit, plain = true, a = 1, up = false){
       const f = who.pictured(d, x, y, z, unit, plain, a); if(!f) return;
-      if(up){ f.flat = true; st.puff(x, y, z + 1, unit * 88, [1, .97, .80], .95 * a, 3); }
+      if(up) f.flat = true; if(up === true){ st.puff(x, y, z + 1, unit * 88, [1, .97, .80], .95 * a, 3); }
       faces.push(f);
     },
     /* how: 0 steam, 1 soap, 2 water, 3 glow */

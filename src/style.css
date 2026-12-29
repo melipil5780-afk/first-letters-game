@@ -355,7 +355,7 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 @keyframes iris{0%{width:0;height:0}100%{width:240vmax;height:240vmax}}
 
 /* ---------------- letters with eyes, and pictures ---------------- */
-.friend{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 92%;font-family:var(--font-letter);font-weight:800}
+.friend{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 92%;font-family:var(--font-letter);font-weight:800;font-style:normal}      /* normal: an <i> round it made a letter lean */
 .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
 .pupil{transition:transform .15s}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
@@ -439,6 +439,13 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 .waiting.called .friend{position:relative;animation:called 1.5s ease-out infinite}
 @keyframes called{0%,40%,100%{transform:none}8%{transform:scale(1.12,.86)}20%{transform:translateY(-22%) scale(.94,1.1)}32%{transform:scale(1.08,.9)}}
 @keyframes hopin{from{transform:translateY(60%) scale(.3);opacity:0}}
+/* the street on the other side of the hill: a house for each of them, with its picture over the door */
+.street{position:absolute;inset:0;z-index:3;pointer-events:none}
+.cottage{position:absolute;pointer-events:auto;line-height:1}
+.cottage>svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 4px rgba(30,60,30,.25))}
+.cottage>.pic{position:absolute;left:0;right:0;top:38%;height:0}
+.cottage .sign{transition:stroke .3s,fill .3s}.cottage.in .sign{fill:#fff3c4;stroke:#ffb52e}
+.landed{position:absolute;display:block;z-index:1}
 .world>.puff{border-radius:50%;background:#fff;z-index:4;animation:puff 1.3s ease-out forwards}
 @keyframes puff{from{transform:scale(.4);opacity:.95}to{transform:translate(-40px,-90px) scale(1.7);opacity:0}}
 
