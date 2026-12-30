@@ -1,7 +1,8 @@
 /* Mum's voice. Every word the child hears is a real recording — nothing synthetic. */
-import { CLIPS, pick as pickOne } from "./clips.js";
+import { CLIPS, WORDS, MISSING, pick as pickOne } from "./clips.js";
 
 import { context, tapped } from "./sfx.js";
+import { joints, grain, timeAt, pieces } from "./stretch.js";
 
 /* Two ways to play a clip, because of the iPhone.
  *
@@ -82,7 +83,7 @@ export const talking = () => busy || !!playing;
 /* May what he touches be answered at once? Yes if she is quiet, or only at "Where is the...".
    Never in the middle of a name; but once the name is out, its sound gives way if he has
    already gone on to another one, the same as behind the doors. */
-export const mayStop = () => !talking() || (playing ? /^(prompt-(can|where)|sound-|~)/.test(playing.name) : /^letter-/.test(ended.name));
+export const mayStop = () => !talking() || (playing ? /^(prompt-(can|where)|hunt-what|robot-says|mail-|sound-|~)/.test(playing.name) : /^letter-/.test(ended.name));
 
 /* Stop talking, at once. A child's finger always wins over a recording that is
    still playing: nothing he touches should sit there doing nothing because she
@@ -123,9 +124,20 @@ function about(name){
 export const echo = name => "~" + name;
 const AWAY = .36;
 
+/* A grown-up is looking at a game before its lines are there (from the settings, never while he plays). What is
+   missing is written down for as long as it would take her to say it. It is never said by anybody else. */
+let rehearsing = false;
+export function rehearse(on){ rehearsing = on; document.querySelector(".unsaid")?.remove(); }
+function written(name){
+  document.querySelector(".unsaid")?.remove(); if(!rehearsing) return Promise.resolve();
+  const e = document.createElement("div"); e.className = "unsaid"; e.innerHTML = "<small>your voice, once it is recorded</small><b></b>"; e.lastChild.textContent = MISSING[name]; document.body.append(e);
+  return new Promise(res => { let over = false; const me = { name, stop(){ if(over) return; over = true; clearTimeout(t); setTimeout(() => e.remove(), 350); if(playing === me) playing = null; res(); } }, t = setTimeout(() => { ended = { name, at: performance.now() }; me.stop(); }, 650 + MISSING[name].length * 45); playing = me; });
+}
+
 const PATIENT = 3000;             /* how long she waits for a recording that is still on its way */
 export function play(called){
   const far = called[0] === "~", name = far ? called.slice(1) : called;
+  if(name in MISSING){ stopClip(); return written(name); }
   return new Promise(res => {
     stopClip();
     if(document.hidden) return res();            /* never from a hidden tab */
@@ -199,7 +211,7 @@ let ended = { name: "", at: 0 }, finger = 0;       /* the last line she got to t
 document.addEventListener("pointerdown", () => { finger = performance.now(); }, { capture: true, passive: true });
 /* The quiet between two of her lines, on top of the tenth of a second or so left on the
    clips themselves. A name and its sound belong together; a new thought gets longer. */
-const breath = (a, b) => /^prompt-(can|where)/.test(a) ? 110 : /^letter-/.test(a) && /^sound-/.test(b) ? 170 : /^cheer-/.test(a) || /^cheer-/.test(b) ? 300 : 230;
+const breath = (a, b) => /^(prompt-(can|where)|hunt-whatst|robot-says)/.test(a) ? 110 : /^letter-/.test(a) && /^sound-/.test(b) ? 170 : /^cheer-/.test(a) || /^cheer-/.test(b) ? 300 : 230;
 
 /* She asks for a letter: by its name, or once he is learning its sound, by its name and
    then its sound. Never the bare sound: "Where is the... ah?" is not what an A is called.
@@ -210,9 +222,11 @@ const breath = (a, b) => /^prompt-(can|where)/.test(a) ? 110 : /^letter-/.test(a
    letter he needs to see comes into view, so he sees it and hears it together. Resolves
    true if she got to the end. */
 const ENOUGH = 600;          /* near the end of the name. A tap before that was on its way before he heard it */
-export function question(c, sound, heard, named = () => {}){
+export const question = (c, sound, heard, named) => riddle([ask()], called(c, sound), heard, named);
+/* The same with other words: what she says first, and then what he has to hear before he can answer */
+export function riddle(before, key, heard, named = () => {}, enough = ENOUGH){
   let mine = 0;
-  const line = say(ask(), named, () => setTimeout(() => { if(turn === mine && !document.hidden) heard(); }, ENOUGH), ...called(c, sound));
+  const line = say(...before, named, () => setTimeout(() => { if(turn === mine && !document.hidden) heard(); }, enough), ...key);
   mine = turn;
   return line;
 }
@@ -285,6 +299,44 @@ export function lastWord(name){
   words.set(name, at); return at;
 }
 
+/* The two pieces of a robot's word, "sss ... un": when the first one ends and when the second begins, in
+   milliseconds from the start. A fair guess until the recording is in memory. */
+export function twoParts(name){
+  const buf = decoded.get(name); if(!buf) return [500, 900];
+  const f = about(name); return pieces(buf.getChannelData(0), buf.sampleRate, f.from, f.to).map(t => (t - f.from) * 1000);
+}
+
+/* The slide: her slow word, "sssuuunnn", going along with his finger (stretch.js). `at` says how long each letter of
+   it lasts, in seconds; go(p) is where he is now, from 0 to n; still() is that he has stopped, and she holds the
+   sound for a moment and is quiet. Null where it can't be done, or it isn't in memory yet. */
+const HOP = .03, HELD = 420;
+export function glide(name, n){
+  const c = context(), buf = decoded.get(name); if(!c || !buf || c.state !== "running") return null;
+  stopClip(); turn++; busy = false;
+  const d = buf.getChannelData(0), R = buf.sampleRate, f = about(name), at = joints(d, R, f.from, f.to, n), hop = Math.round(R * HOP), out = c.createGain();
+  out.gain.value = 0; out.connect(c.destination);
+  let p = 0, last = null, next = 0, on = false, rest = 0, over = false;
+  const lay = () => {
+    if(document.hidden) return me.stop(); if(!on) return;
+    if(next < c.currentTime){ next = c.currentTime + .015; last = null; }
+    for(; next < c.currentTime + .075; next += HOP){
+      last = grain(d, R, last, Math.round(timeAt(at, p) * R), hop);
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(out);
+      g.gain.setValueAtTime(0, next); g.gain.linearRampToValueAtTime(1, next + HOP); g.gain.linearRampToValueAtTime(0, next + 2 * HOP); s.start(next, last / R, 2 * HOP + .005);
+    }
+  };
+  const loud = (v, t) => { try { const now = c.currentTime; out.gain.cancelScheduledValues(now); out.gain.setTargetAtTime(v, now, t); } catch {} };
+  const pump = setInterval(lay, 12);
+  const me = playing = { name: "glide", get on(){ return on; }, at: at.slice(1).map((v, i) => v - at[i]),
+    go(x){ if(over) return; clearTimeout(rest); rest = 0; p = Math.max(p, Math.min(n, x)); if(!on){ on = true; loud(f.gain, .012); } if(p >= n) this.still(0); },
+    still(ms = HELD){ if(over || rest || !on) return; rest = setTimeout(() => { loud(0, .05); rest = setTimeout(() => { on = false; rest = 0; }, 160); }, ms); },
+    stop(){ if(over) return; over = true; clearTimeout(rest); clearInterval(pump); loud(0, .02); setTimeout(() => out.disconnect(), 200); if(playing === me) playing = null; } };
+  return me;
+}
+
+/* still hers to say? Something else may have been said since */
+export const gliding = g => !!g && playing === g;
+
 /* Sound tied to the finger.
  * Endless Alphabet's one great idea: while the child is moving the letter, the
  * letter keeps speaking. Rather than looping a clip into a machine-gun, this
@@ -311,10 +363,12 @@ export function dragVoice(name, perPx = 170, minGap = 420){
    silent). A few at a time, so that one that is wanted now isn't behind a hundred others. */
 const AT_ONCE = 6;
 let line = [], loading = 0;
-export function warm(set, wordFor){
-  line = [...new Set([].concat(CLIPS.prompt,
+/* These are needed in a moment: her slow word can only go with his finger from memory. Waits for them, but never long */
+export const getReady = (...names) => Promise.race([Promise.all(names.filter(n => n && !(n in MISSING)).map(n => decode(n))), wait(PATIENT)]);
+export function warm(set, wordFor, first = []){
+  line = [...new Set([].concat(CLIPS.prompt, first,
     set.flatMap(c => [letterClip(c), soundClip(c), wordClip(wordFor(c))]), set.map(c => CLIPS.sayit[c.toUpperCase()]),
-    CLIPS.react, CLIPS.cheer, CLIPS.name, CLIPS.party, CLIPS.touch, CLIPS.retry, CLIPS.open, CLIPS.end))].filter(Boolean);
+    CLIPS.hunt, CLIPS.react, CLIPS.cheer, CLIPS.name, CLIPS.party, CLIPS.touch, CLIPS.retry, CLIPS.open, CLIPS.end))].filter(Boolean);
   more();
 }
 function more(){
@@ -415,6 +469,8 @@ export function reactIfQuiet(what){
 
 /* A clip by name, but only if she has recorded it; otherwise nothing, and
    say() steps over nothing. */
-export const has = n => (Object.values(CLIPS).some(v => Array.isArray(v) && v.includes(n)) ? n : null);
+export const has = n => (Object.values(CLIPS).some(v => Array.isArray(v) && v.includes(n)) || rehearsing && n in MISSING ? n : null);
+/* Really recorded, the words as well */
+export const recorded = n => !(n in MISSING) && (!!has(n) || n.startsWith("word-") && Object.values(WORDS).some(l => l.includes(n.slice(5))));
 /* The recordings with his name in them: look, turn, your, call... */
 export const named = which => has("name-" + which);

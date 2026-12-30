@@ -13,6 +13,7 @@
 <link rel="modulepreload" href="src/voice.js">
 <link rel="modulepreload" href="src/clips.js">
 <link rel="modulepreload" href="src/sfx.js">
+<link rel="modulepreload" href="src/stretch.js">
 <link rel="modulepreload" href="src/music.js">
 <link rel="modulepreload" href="src/learn.js">
 <link rel="modulepreload" href="src/glyph.js">
@@ -35,6 +36,7 @@
 <link rel="modulepreload" href="src/cake.js">
 <link rel="modulepreload" href="src/doors.js">
 <link rel="modulepreload" href="src/snow.js">
+<link rel="modulepreload" href="src/garden.js">
 <link rel="modulepreload" href="src/path.js">
 <link rel="modulepreload" href="src/change.js">
 <link rel="modulepreload" href="src/open.js">
@@ -44,6 +46,12 @@
 <link rel="modulepreload" href="src/plow.js">
 <link rel="modulepreload" href="src/road.js">
 <link rel="modulepreload" href="src/roads.js">
+<link rel="modulepreload" href="src/picnic.js">
+<link rel="modulepreload" href="src/words.js">
+<link rel="modulepreload" href="src/choose.js">
+<link rel="modulepreload" href="src/robot.js">
+<link rel="modulepreload" href="src/slide.js">
+<link rel="modulepreload" href="src/mail.js">
 <link rel="modulepreload" href="src/arrive.js">
 <link rel="modulepreload" href="src/parcel.js">
 <!-- /list -->
@@ -90,6 +98,23 @@
       <button class="tile" data-game="plow" type="button">
         <span class="shot"><img src="art/card-plow.webp" width="520" height="520" alt="" draggable="false"></span><img class="who" src="art/who-plow.webp" alt="" draggable="false">
         <b>Snow plow</b>
+      </button>
+      <!-- these come later, when he is ready: words.js -->
+      <button class="tile" data-game="picnic" type="button" hidden>
+        <span class="shot"><img src="art/card-picnic.webp" width="520" height="520" alt="" draggable="false" loading="lazy"></span><img class="who" src="art/who-picnic.webp" alt="" draggable="false" loading="lazy">
+        <b>Picnic</b>
+      </button>
+      <button class="tile" data-game="robot" type="button" hidden>
+        <span class="shot"><img src="art/card-robot.webp" width="520" height="520" alt="" draggable="false" loading="lazy"></span><img class="who" src="art/who-robot.webp" alt="" draggable="false" loading="lazy">
+        <b>Slow robot</b>
+      </button>
+      <button class="tile" data-game="slide" type="button" hidden>
+        <span class="shot"><img src="art/card-slide.webp" width="520" height="520" alt="" draggable="false" loading="lazy"></span><img class="who" src="art/who-slide.webp" alt="" draggable="false" loading="lazy">
+        <b>Word slide</b>
+      </button>
+      <button class="tile" data-game="mail" type="button" hidden>
+        <span class="shot"><img src="art/card-mail.webp" width="520" height="520" alt="" draggable="false" loading="lazy"></span><img class="who" src="art/who-mail.webp" alt="" draggable="false" loading="lazy">
+        <b>Mail</b>
       </button>
     </div>
     <!-- the friend who walks with him, and everybody asleep at the end of the day -->
@@ -189,6 +214,62 @@
     <div id="plow" class="world"></div>
   </section>
 
+  <!-- ============ the picnic: how a word starts ============ -->
+  <section class="screen" data-screen="picnic" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+      <span class="ask" id="picnicAsk"></span>
+      <button class="icon" id="picnicAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+    <div id="picnic" class="world"></div>
+  </section>
+
+  <!-- ============ the slow robot: two pieces of a word ============ -->
+  <section class="screen" data-screen="robot" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+      <span class="ask" id="robotAsk"></span>
+      <button class="icon" id="robotAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+    <div id="robot" class="world"></div>
+  </section>
+
+  <!-- ============ the word slide: the sounds run into each other ============ -->
+  <section class="screen" data-screen="slide" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+      <span class="ask" id="slideAsk"></span>
+      <button class="icon" id="slideAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+    <div id="slide" class="world"></div>
+  </section>
+
+  <!-- ============ the mail: he reads it himself ============ -->
+  <section class="screen" data-screen="mail" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+      <span class="ask" id="mailAsk"></span>
+      <button class="icon" id="mailAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+    <div id="mail" class="world"></div>
+  </section>
+
 </div>
 
 <button id="cog" type="button" aria-label="Grown-up settings">
@@ -256,7 +337,7 @@
     <div class="seg" id="chooseSeg">
       <button type="button" data-n="2" aria-pressed="true">2</button>
       <button type="button" data-n="3" aria-pressed="false">3</button>
-      <button type="button" data-n="6" aria-pressed="false">All six</button>
+      <button type="button" data-n="6" aria-pressed="false">All of them</button>
     </div>
     <p class="ask1">Minutes he can play in a day</p>
     <div class="seg" id="minutesSeg">
@@ -273,6 +354,15 @@
     <p class="ask1">Or open any game now</p>
     <div class="opens" id="opens">
       <button type="button" data-open="pop">Bubbles</button><button type="button" data-open="train">Train</button><button type="button" data-open="party">Birthday</button><button type="button" data-open="wash">Bath time</button><button type="button" data-open="peek">Who’s hiding?</button><button type="button" data-open="plow">Snow plow</button>
+    </div>
+    <p class="ask1" id="soonTitle">The next games</p>
+    <p class="sub" id="soonText" style="margin:4px 0 8px"></p>
+    <div class="opens" id="looks">
+      <button type="button" data-open="picnic">Picnic</button><button type="button" data-open="robot">Slow robot</button><button type="button" data-open="slide">Word slide</button><button type="button" data-open="mail">Mail</button>
+    </div>
+    <div class="row">
+      <div class="txt"><b>Reading games, when he is ready</b><span>They open by themselves once he has mastered every letter of four words. Off keeps him on letters.</span></div>
+      <button class="sw" id="swReading" type="button" role="switch" aria-pressed="true" aria-label="Reading games, when he is ready"></button>
     </div>
 
     <div class="row">

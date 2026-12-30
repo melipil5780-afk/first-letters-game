@@ -707,7 +707,6 @@ export function makePop(app){
       S.bonk();                                       /* it only wobbles: the one she wants is still out there */
       if(parked()) settle();
       V.say(...V.called(b.ch, bySound));              /* it says what it is */
-      if(q.helped){ asked.show(target); glow(); }     /* quietly show him, no sound */
       soon(AGAIN);                                    /* and then she asks again */
       return;
     }
@@ -762,7 +761,7 @@ export function makePop(app){
     if(!live){
       live = true; q.start(target, bySound, true, group.length);
       clearOthers(); deal(); field.dataset.of = group.length;
-    } else if(unanswered > 1) glow();      /* she has asked twice and he has had a good while */
+    } else if(unanswered > 1) q.helped = true;      /* she has asked twice and he has had a good while */
     if(!targetUp()){
       /* parked, nothing rises: a bubble made below the edge would stay there */
       if(parked() && items.length > 8){ const x = items.shift(); x.el.remove(); }
@@ -770,13 +769,14 @@ export function makePop(app){
       if(parked()) settle();
     }
     const me = life, was = target;
-    const still = () => me === life && live && was === target, card = () => { if(still()) asked.show(q.face(), !q.shown()); };
+    const still = () => me === life && live && was === target, card = () => { if(still()){ asked.show(q.face(), !q.shown()); if(q.helped) glow(); } };      /* he sees which one as he hears its name */
     const owed = q.held(c => items.some(b => b.ch === c && inReach(b)));
     if(owed){ press(items.find(b => b.ch === owed && inReach(b))); await V.say(V.letterClip(owed)); await V.wait(300); if(!still()) return; if(V.talking() || document.hidden) return soon(350); }
     asked.show(q.face(), !q.heard || !q.shown());          /* the ear, until she says it: then he sees it and hears it together */
     const ok = await V.question(target, bySound, q.asking(still), card);
     if(!still()) return;
     if(!ok) return soon(AGAIN);
+    if(q.owes()) return soon(600);      /* he touched one while she was talking: whose name was that? */
     if(++unanswered < 3) soon(8000);
   }
 

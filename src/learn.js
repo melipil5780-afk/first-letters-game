@@ -290,6 +290,7 @@ export function answer(s, c, ok, n = Math.min(choices(s, c), s.set.length), tapp
   a.half = half ? 1 : 0;
   if(ok && was >= EAR && s.lastDay && a.on !== s.lastDay){ a.on = s.lastDay; a.days = (a.days | 0) + 1; }
   if(was < KNOWN && a.box >= KNOWN && s.lastDay && a.days < DAYS_TO_KNOW) a.box = KNOWN - 1;
+  if(a.box >= KNOWN) a.knew = true;                      /* for good: a word of its own can open now (words.js) */
   played(s);
   if(s.sounds === false && a.box >= SOUND && a.box < APART) a.box = ok ? APART : was >= APART ? a.box - 3 : SOUND - 1;      /* no sounds: that level isn't there, so it is stepped over both ways */
   s.recent = (s.recent || []).concat(ok ? 1 : 0).slice(-LATELY);

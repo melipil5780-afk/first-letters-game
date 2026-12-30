@@ -35,6 +35,21 @@ export async function tell(svg, ch, { word = true, here = () => true, onWord = (
   return whole && here();
 }
 
+/* "Now you say it!", and then nothing for as long as it takes a small boy to say it. In the lessons that
+   worked, children said each letter aloud again and again. The game can't hear him and doesn't pretend to:
+   whoever it is leans in and listens, and it goes on whatever he does. Nothing at all until she has recorded it. */
+export const LISTENS = 2300;
+export async function yourTurn(el, here = () => true){
+  const line = V.has("hunt-yourturn"); if(!line || !here()) return;
+  await V.next(here, line); if(!here()) return;
+  el?.classList.add("listens"); const t = performance.now(); while(here() && performance.now() - t < LISTENS){ V.keep(300); await V.wait(80); } el?.classList.remove("listens");
+}
+
+/* The same for a letter he has just been told about, and then she says its name once more: he hears whether he had it */
+export async function sayIt(el, ch, here = () => true){
+  if(!V.has("hunt-yourturn") || !here()) return; await yourTurn(el, here); if(here()) await V.say(V.letterClip(ch)); if(here()) await V.wait(250);
+}
+
 /* The same, where he can be off to the next one at any moment: feeding them, say. Its name
    first, whole, and then its sound and its word only while nobody else is waiting. In one
    breath it takes three seconds, and by then he was hearing "D" with his finger on the A. */

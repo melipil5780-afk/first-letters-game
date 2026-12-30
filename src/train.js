@@ -223,7 +223,9 @@ export function makeTrain(app){
     const mine = ++asks, still = () => me === life && asking() && ch === target && mine === asks;
     const owed = q.held(c => crowd.some(f => f.ch === c && !f.gone));
     if(owed){ jiggle(bodyOf(crowd.find(f => f.ch === owed && !f.gone)), app.reduced); await V.say(V.letterClip(owed)); await V.wait(300); await finishing(); if(!still()) return; }
-    const ok = await V.question(ch, q.sound, q.asking(still), () => { if(still() && q.shown()) light(ch); });      /* its wagon lights up as she says it */
+    const ok = await V.question(ch, q.sound, q.asking(still), () => { if(still()) if(q.helped) hint(); else if(q.shown()) light(ch); });      /* its wagon lights up as she says it, and if he needs showing, it hops */
+    /* he touched one while she was talking: whose name was that? */
+    if(ok && still() && q.owes()){ await V.wait(600); if(still() && !V.talking() && !document.hidden) return askFor(ch); }
     /* something cut her off: she asks again */
     if(!ok && still()){ await V.wait(1400); if(still() && !V.talking() && !document.hidden) askFor(ch); }
   }
@@ -267,7 +269,6 @@ export function makeTrain(app){
     if(how === "early"){ jiggle(bodyOf(f), app.reduced); if(!q.heard && !V.talking()) askFor(target); return; }      /* he hasn't heard which one yet: she finishes asking */
     if(how === "wrong" || how === "told"){      /* told: she had only got to "Where is the..." */
       if(how === "wrong"){ S.bonk(); if(!slips.includes(target)) slips.push(target); } jiggle(bodyOf(f), app.reduced);
-      if(q.helped) hint();
       nudgeLater();
       const mine = ++asks;                    /* whatever she was in the middle of asking, this is the one that asks again */
       await V.say(...V.called(f.ch, asked && how === "wrong")); await V.wait(500); await finishing();

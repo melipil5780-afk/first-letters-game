@@ -25,7 +25,7 @@ import * as S from "./sfx.js";
 import * as L from "./learn.js";
 import { makeAsk } from "./ask.js";
 import { friend, jiggle, suitFor, HUES, GLYPH, lineOf, listening } from "./art.js";
-import { tell } from "./tell.js";
+import { tell, sayIt } from "./tell.js";
 import { real, stageNow } from "./stage.js";
 import { snowfield, COATS } from "./snow.js";
 import { funny, play } from "./silly.js";
@@ -116,8 +116,8 @@ export function makePlow(app){
   async function question(){
     if(document.hidden || phase !== "find") return;
     if(V.talking()){ V.keep(); return soon(300); }
-    const me = life, now = target, still = () => here(me) && live && now === target, card = () => { if(still()) ask.show(q.face(), !q.shown()); };
-    if(live && unanswered > 1) hint();
+    const me = life, now = target, still = () => here(me) && live && now === target, card = () => { if(still()){ ask.show(q.face(), !q.shown()); if(q.helped) hint(); } };
+    if(live && unanswered > 1) q.helped = true;
     if(!live){ live = true; q.start(target, sound, true, picks.length); }
     const owed = q.held(c => picks.some(b => b.ch === c));
     if(owed){ jiggle(picks.find(b => b.ch === owed).firstChild, app.reduced); await V.say(V.letterClip(owed)); await V.wait(300); if(!still()) return; if(V.talking()) return soon(300); }
@@ -125,6 +125,7 @@ export function makePlow(app){
     const ok = await V.question(target, sound, q.asking(still), card);
     if(!still()) return;
     if(!ok) return soon(1200);
+    if(q.owes()) return soon(600);      /* he touched one while she was talking: whose name was that? */
     if(++unanswered < 3) soon(8000);
   }
   function hint(){
@@ -141,7 +142,6 @@ export function makePlow(app){
     if(how === "told"){ jiggle(b.firstChild, app.reduced); V.say(V.letterClip(b.ch)); soon(1200); return; }
     if(how !== "wrong") return say(b);
     jiggle(b.firstChild, app.reduced); S.bonk(); V.say(...V.called(b.ch, sound));
-    if(q.helped){ ask.show(target); hint(); }
     soon(1200);
   }
   const say = b => { jiggle(b.querySelector(".friend"), app.reduced); if(!live && !V.label(b.ch)){ S.drop(); if(picks.includes(b)) q.hold(b.ch); } };
@@ -224,6 +224,7 @@ export function makePlow(app){
     /* it was saying its name as he drove: it gets to the end of that first */
     const heard = V.done().then(() => here(me) && tell(b.firstChild, ch, { word: app.state.sayWord, here: () => here(me) }));
     await Promise.all([heard, V.wait(2200)]); if(!here(me)) return;
+    if(out.length === 1) await sayIt(b, ch, () => here(me)); if(!here(me)) return;      /* once in a round */
     await play(b.firstChild, joke, app.reduced); if(!here(me)) return;
     /* and home with it, while the snowman gets another ball */
     const n = out.push(b); plot = null; job = null; b.classList.remove("plot", "free"); b.classList.add("home"); hop(b, slot(n - 1)); S.hop();

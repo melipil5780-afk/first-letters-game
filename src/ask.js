@@ -11,8 +11,12 @@
  *           now, she says who it was before she asks again (`held`).
  *           When she asks a second time he knows which one, so the right one counts at once;
  *           a wrong one still lets her finish.
- *   wrong   it says its name and stays where it is, and she asks again. After MISSES of
- *           them he is shown which one.
+ *   wrong   it says its name and stays where it is, and she asks again. A letter that is still
+ *           new to him he is shown at once: at three, being told no and shown the right one is
+ *           what stays with them, and one more guess is only a guess (docs/how-children-learn.md).
+ *           One he knows gets another try, and he is shown after MISSES. Shown means: as she says
+ *           the name again, that one lights up and hops. Not before, or it hops while she is
+ *           saying who the wrong one was.
  *   right   she tells him he found it. How she says it is up to `how`: praise is for
  *           listening, not for tapping until something works.
  *
@@ -31,16 +35,23 @@ const OWES = 3000;
    hits next is the end of a drum roll and not an answer, so it counts neither way. */
 const DRUM = 3;
 
+/* Who keeps the score. The letters do it by learn.js; the games with words have ladders of their own (words.js) */
+export const letters = app => ({
+  fresh: ch => L.isNew(app.state.hist, ch),
+  /* the ones she has just told him are not to choose from any more, and if it was this one it is no answer at all */
+  answer: (ch, ok, n, tapped) => L.answer(app.state, ch, ok, n, tapped),
+  helped: ch => L.helped(app.state, ch)
+});
 /* `free`: may she be stopped just now? (voice.js knows) */
-export function makeAsk(app, free = () => false){
+export function makeAsk(app, free = () => false, judge = letters(app)){
   const missed = new Set();            /* letters he got wrong the last time she asked */
   let waiting = null, row = 0, told = new Set(), eager = false;
-  let counts = false, graded = false, missedAt = -9999 /* when she last began to name one he touched */, now = false, many = 0, early = [];      /* now: heard it this time round */
+  let fresh = true /* it was still new to him when she asked */, counts = false, graded = false, missedAt = -9999 /* when she last began to name one he touched */, now = false, many = 0, early = [];      /* now: heard it this time round */
   const q = {
     ch: null, sound: false, heard: false, helped: false, misses: 0,
     /* `real`: it was a true choice, so his answer moves the letter up or down */
     /* `n`: how many there are to choose from */
-    start(ch, sound, real = true, n = undefined){ q.ch = ch; q.sound = sound; counts = real; many = n; early = []; q.heard = q.helped = graded = eager = false; q.misses = row = 0; missedAt = -9999; told = new Set(); q.how = ""; },
+    start(ch, sound, real = true, n = undefined){ q.ch = ch; q.sound = sound; fresh = judge.fresh(ch); counts = real; many = n; early = []; q.heard = q.helped = graded = eager = false; q.misses = row = 0; missedAt = -9999; told = new Set(); q.how = ""; },
     stop(){ q.ch = null; },
     /* she is asking, for the first time or again. Gives back what to call once the letter has been said */
     asking(still){ now = false; return () => { if(still()){ q.heard = now = true; row = 0; } }; },
@@ -51,6 +62,8 @@ export function makeAsk(app, free = () => false){
     shown: () => q.helped || L.tired(app.state) || L.card(app.state.hist, q.ch).box < L.EAR,
     /* touched while she could not answer: she owes him that name */
     hold(ch){ waiting = { ch, t: performance.now() }; },
+    /* she does: then she doesn't sit and wait, she says it and asks again */
+    owes: () => !!waiting && !!q.ch && row < TELLS && performance.now() - waiting.t <= OWES,
     held(up){
       const w = waiting; waiting = null;
       if(!w || !q.ch || row >= TELLS || performance.now() - w.t > OWES || !up(w.ch)) return null;
@@ -78,16 +91,15 @@ export function makeAsk(app, free = () => false){
       const step = () => L.levelOf(L.card(app.state.hist, q.ch).box), was = step();
       if(counts && !graded){
         graded = true;
-        /* the ones she has just told him are not to choose from any more, and if it was this one it is no answer at all */
         const left = many === undefined ? many : many - told.size;
-        if(right && (q.helped || told.has(ch)) || early.length >= DRUM && new Set(early).size > 1) L.helped(app.state, q.ch); else L.answer(app.state, q.ch, right, right ? left : many, ch);
+        if(right && (q.helped || told.has(ch)) || early.length >= DRUM && new Set(early).size > 1) judge.helped(q.ch); else judge.answer(q.ch, right, right ? left : many, ch);
       }
       q.last = q.ch;
       if(right){
         q.how = q.helped || told.has(ch) ? "helped" : q.misses ? "" : missed.has(ch) ? "hard" : step() > was ? "up" : eager ? "" : "waited";
         if(q.how && q.how !== "helped") missed.delete(ch);
       } else missed.add(q.ch);
-      if(right) q.stop(); else { missedAt = performance.now(); if(++q.misses >= MISSES) q.helped = true; }
+      if(right) q.stop(); else { missedAt = performance.now(); if(++q.misses >= (fresh ? 1 : MISSES)) q.helped = true; }
       app.save();
       return right ? "right" : "wrong";
     }

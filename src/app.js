@@ -11,12 +11,18 @@ import { makeDeep }   from "./deep.js";
 import { makeStage, real } from "./stage.js";
 import { rideFor, meadow, bedtime } from "./land.js";
 import * as P         from "./path.js";
+import { MISSING }    from "./clips.js";
 import { wear }       from "./change.js";
 import { opening }    from "./open.js";
 import { makePeek }   from "./peek.js";
 import * as Pairs from "./pairs.js";
 import { makeParty }  from "./party.js";
 import { makePlow }   from "./plow.js";
+import { makePicnic } from "./picnic.js";
+import { makeRobot }  from "./robot.js";
+import { makeSlide }  from "./slide.js";
+import { makeMail }   from "./mail.js";
+import * as W         from "./words.js";
 import { makeArrive } from "./arrive.js";
 
 const $ = sel => document.querySelector(sel);
@@ -50,6 +56,9 @@ const app = {
     hist: {},
     round: 0,
     path: P.fresh(),          /* where he is on it, what he likes best, and how tall his tree is: path.js */
+    first: {},                /* how a word starts, for each letter: the picnic (words.js) */
+    two: W.fresh(),           /* level two: has it opened, and his words */
+    reading: true,            /* false: a grown-up holds it back */
     pairs: 0,                 /* who's hiding: how many pairs he finds by now, 2 to 4. 0: he has never played it (pairs.js) */
     choose: 2,                /* places he chooses between: 2, 3 or all six */
     minutes: P.USUAL,         /* of playing in a day, then the letters go to sleep. 0: they never do */
@@ -57,6 +66,9 @@ const app = {
     firstOfSession: true,
     started: false
   },
+  /* The one who is playing. Only when a grown-up looks at a game that he has not got to yet is it somebody else:
+     a made-up boy who knows every letter, so that nothing she tries is written down for him */
+  sample: null, get mine(){ return app.sample || app.state; },
   save(){
     try { localStorage.setItem(KEY, JSON.stringify(app.state)); } catch {}
   },
@@ -76,6 +88,7 @@ const host = $("#scHome"), tiles = [...host.querySelectorAll("[data-game]")], pa
 let openFrom = 0, settleBy = 0;      /* until when a tap on the path chooses nothing */
 let arriving = null,          /* he has just come from a game: { walk, seen: the places that were there before } */
     every = false;            /* all six and no bedtime, whatever the settings say: for the tests */
+const openNow = () => [...P.GAMES, ...W.games(app.state, V.recorded, today())];
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-"); };      /* his day, not Greenwich's: toISOString() started tomorrow at suppertime */
 const asleep = () => !every && P.over(app.state.path, app.state.minutes);
 let arrived = 0;
@@ -84,21 +97,24 @@ const CART = `<svg class="cart" viewBox="0 0 220 100" aria-hidden="true"><path d
 function path(){
   const s = app.state, p = s.path, came = arriving, letters = s.set.length ? s.set : ["A"]; arriving = null;
   if(P.morning(p, today())) app.save();
-  const dark = asleep(), all = every || s.choose >= P.GAMES.length, { places, back } = P.offer(p, all ? P.GAMES.length : s.choose), split = !dark && !all;
+  const dark = asleep(), all = every || s.choose >= P.GAMES.length, open = openNow(), { places, back } = P.offer(p, all ? P.GAMES.length : s.choose, every ? P.GAMES : open), split = !dark && !all;
+  if(all && !dark && places.length > P.GAMES.length) host.dataset.all = places.length; else delete host.dataset.all;
   host.classList.toggle("night", dark); night.hidden = !dark; pal.hidden = !split; Tune.want(!dark);
   if(split) host.dataset.places = places.length; else delete host.dataset.places;
-  for(const t of tiles){ const g = t.dataset.game, n = places.indexOf(g);
-    t.hidden = dark || n < 0 && g !== back; t.style.order = split ? n < 0 ? 9 : n : "";
+  let seat = 0; for(const t of tiles){ const g = t.dataset.game, n = places.indexOf(g);
+    t.hidden = dark || n < 0 && g !== back; t.style.order = split ? n < 0 ? 9 : n : ""; if(host.dataset.all && n >= 0 && !dark) t.dataset.seat = seat++; else delete t.dataset.seat;
     if(split) t.dataset.slot = n < 0 ? "back" : n; else delete t.dataset.slot;
     t.classList.toggle("born", !!(split && came && came.seen && !came.seen.includes(g))); }
   if(dark) return sleep(p, letters, came);
   /* he may still be tapping away at the game he was in: he sees where he is before a tap chooses for him */
   const ride = came && came.walk && split && !app.reduced, past = P.passed(p), took = !ride ? 0 : app.state.flat ? 1.4 : rideFor(past.length);
+  /* reading has begun: on the way there he goes over a bridge, once */
+  const bridge = !!ride && !!s.two.on && !s.two.crossed; if(bridge){ s.two.crossed = true; app.save(); }
   openFrom = ride ? performance.now() + took * 1000 - 350 : 0; settleBy = openFrom && openFrom + 1600;
   /* the newest letter he has walks with him, and the others are at home in the places */
   const with_ = letters[letters.length - 1]; if(split){ pal.innerHTML = CART + friend(with_, HUES[letters.length % HUES.length]); pal.classList.toggle("ride", !!(came && came.walk) && !app.reduced); }
   const rest = letters.filter(c => c !== with_), at = p.step * 2 % Math.max(1, rest.length), others = all ? letters : rest.length ? [...rest.slice(at), ...rest.slice(0, at)] : letters;
-  pack = real(app, "home", host, land = meadow(host, others, app.last, split ? { late: P.late(p, s.minutes), tree: P.tall(p.tree), walk: !!ride, past, view: P.view(p), from: p.step ? P.view(p, 1) : P.view(p), seed: p.step + p.tree, born: tiles.filter(t => t.classList.contains("born")).map(t => t.dataset.game), ducks: !!(came && came.walk) && Math.random() < .3 } : {}));
+  pack = real(app, "home", host, land = meadow(host, others, app.last, split ? { late: P.late(p, s.minutes), tree: P.tall(p.tree), walk: !!ride, past, view: P.view(p), from: p.step ? P.view(p, 1) : P.view(p), seed: p.step + p.tree, bridge, born: tiles.filter(t => t.classList.contains("born")).map(t => t.dataset.game), ducks: !!(came && came.walk) && Math.random() < .3 } : {}));
   clearTimeout(arrived); host.classList.toggle("riding", !!ride); host.style.setProperty("--ride", took - .2 + "s");
   if(ride){ chugs(took / .24 | 0, 120, 230); arrived = setTimeout(() => host.classList.remove("riding"), took * 1000 + 100); }
 }
@@ -118,11 +134,12 @@ function sleep(p, letters, came){
   if(came){ const here = beds.firstChild; V.wait(fresh ? 1500 : 500).then(() => V.next(() => app.current === "home" && beds.firstChild === here, "prompt-alldone")); }
 }
 /* The same game, a little different each time he comes back to it: change.js. Gives back how many rounds of it he has played */
-app.wear = (game, el) => { const n = app.state.path.times[game] | 0; wear(el, game, n); return n; };
+app.wear = (game, el) => { const n = app.mine.path.times[game] | 0; wear(el, game, n); return n; };
 /* A game has come to the end of a round, and she has finished what she was saying. */
 app.roundOver = game => {
-  const s = app.state, all = P.GAMES.length, seen = P.offer(s.path, s.choose);
-  P.finished(s.path, game, s.choose); app.save();
+  if(app.sample) return home();                     /* a grown-up was only looking */
+  const s = app.state, all = P.GAMES.length, open = openNow(), seen = P.offer(s.path, s.choose, open);
+  P.finished(s.path, game, s.choose, open); app.save();
   const go = () => { arriving = { walk: true, seen: s.choose < all ? [...seen.places, seen.back] : null }; home(); if(!app.reduced) iris(innerWidth / 2, innerHeight / 2); };
   if(app.reduced) return go();
   const here = playing; V.keep(700);                /* a name begun now would be cut off by the path */
@@ -133,7 +150,7 @@ pal.addEventListener("pointerdown", e => { e.preventDefault(); const c = pal.tex
 /* His letters from the very beginning. His name and the switches stay as they are. */
 function startOver(raw){
   try { localStorage.setItem(KEY + "/before", raw); } catch {}
-  Object.assign(app.state, { hist: {}, set: [], soon: [], off: [], recent: [], since: 0, did: 0, round: 0, lastDay: "", parcelDay: "", tiredOn: "", forgive: true, rest: null, run: null, pairs: 0 });
+  Object.assign(app.state, { hist: {}, set: [], soon: [], off: [], recent: [], since: 0, did: 0, round: 0, lastDay: "", parcelDay: "", tiredOn: "", forgive: true, rest: null, run: null, pairs: 0, first: {}, two: W.fresh() });
   L.begin(app.state);
 }
 
@@ -169,6 +186,7 @@ try {
     s.parcelDay = p.parcelDay || "";
     s.tiredOn = p.tiredOn || ""; s.forgive = p.forgive !== false; s.rest = p.rest ? { calm: p.rest.calm | 0 } : null;
     s.path = P.load(p.path);
+    s.two = W.load(p.two); s.reading = p.reading !== false; s.first = {}; for(const c of W.STARTS){ const v = p.first && +p.first[c]; if(v > 0) s.first[c] = Math.min(W.TOP, v); }
     s.pairs = p.pairs ? Pairs.size(p.pairs) : 0;
     s.choose = P.CHOICES.includes(p.choose) ? p.choose : p.choose === 5 ? P.GAMES.length : 2;      /* 5 was all of them, until there were six */
     s.minutes = P.minutes(p);
@@ -192,7 +210,7 @@ app.join = c => {
   warm();
 };
 /* her clips for his letters, and for the one after, so its parcel is never silent */
-const warm = () => V.warm(app.state.set.concat(L.upcoming(app.state) || []), wordFor);
+const warm = () => V.warm(app.state.set.concat(L.upcoming(app.state) || []), wordFor, [...W.lines(app.state, V.recorded)]);
 
 S.enable(app.state.sfx);
 Tune.enable(app.state.music);
@@ -206,7 +224,11 @@ const games = {
   wash:   makeWash(app),
   peek:   makePeek(app),
   party:  makeParty(app),
-  plow:   makePlow(app)
+  plow:   makePlow(app),
+  picnic: makePicnic(app),
+  robot:  makeRobot(app),
+  slide:  makeSlide(app),
+  mail:   makeMail(app)
 };
 const parcel = games.arrive = makeArrive(app);
 let playing = null, sitting = false;
@@ -244,14 +266,21 @@ const NOBODY = 45000; let ticked = performance.now(), touched = ticked, unsaved 
 document.addEventListener("pointerdown", () => { touched = performance.now(); }, { capture: true, passive: true });
 setInterval(() => {
   const t = performance.now(), ms = Math.min(2000, t - ticked); ticked = t;      /* a tablet that was asleep has not been played on */
-  if(!playing || every || document.hidden || !panel.hidden || t - touched > NOBODY) return;
+  if(!playing || every || app.sample || document.hidden || !panel.hidden || t - touched > NOBODY) return;
   P.spend(app.state.path, ms); if(++unsaved >= 5){ unsaved = 0; app.save(); }
 }, 1000);
 function home(){
   V.hush();
   if(playing && games[playing]) games[playing].leave();
-  playing = null;
+  playing = null; if(app.sample){ app.sample = null; V.rehearse(false); }
   app.show("home");
+}
+/* A look at a game he has not got to yet, or that she has still to record. Nothing of it counts for him */
+function lookAt(which){
+  V.hush(); if(playing && games[playing]) games[playing].leave();
+  const s = app.state, all = L.LETTERS, two = { ...W.fresh(), on: "look", ear: W.LETTERS_FROM, words: Object.fromEntries(W.READ.slice(0, 6).map(w => [w, { slid: 2, box: 1, days: 1, on: "", seen: 0 }])) };
+  app.sample = { ...s, hist: Object.fromEntries(all.map(c => [c, { box: L.KNOWN, seen: 9, right: 9, wrong: 0, last: 0, days: 3, knew: true }])), set: [...all], off: [], soon: [], recent: [], first: { S: 3, M: 3, B: 3 }, two, path: P.fresh(), round: 0 };
+  V.rehearse(true); playing = which; games[which].enter();
 }
 
 /* Into a game through a circle that opens from the place he tapped. The game is
@@ -382,6 +411,7 @@ function toggle(id, get, set){
 toggle("#swAuto",   () => app.state.auto,    v => { app.state.auto = v; refreshProgress(); });
 toggle("#swSmall",  () => app.state.small,   v => { app.state.small = v; refreshProgress(); });
 toggle("#swSounds", () => app.state.sounds,  v => { app.state.sounds = v; refreshProgress(); });
+toggle("#swReading", () => app.state.reading, v => { app.state.reading = v; drawNext(); if(app.current === "home") app.show("home"); });
 toggle("#swStill",  () => app.state.still,   v => app.state.still = v);
 toggle("#swFlat",   () => app.state.flat,    v => { app.state.flat = v; solid(); if(app.current === "home") app.show("home"); });
 toggle("#swSfx",    () => app.state.sfx,     v => { app.state.sfx = v; S.enable(v); });
@@ -394,7 +424,7 @@ toggle("#swWord",   () => app.state.sayWord, v => app.state.sayWord = v);
 let holdT = 0;
 /* the path: how many places, how many minutes, and waking them up again */
 function drawPath(){
-  const s = app.state, p = s.path, names = Object.fromEntries([...$("#opens").children].map(b => [b.dataset.open, b.textContent]));
+  const s = app.state, p = s.path, names = Object.fromEntries([...$("#opens").children, ...$("#looks").children].map(b => [b.dataset.open, b.textContent]));
   for(const [id, v] of [["#chooseSeg", s.choose], ["#minutesSeg", s.minutes]]) for(const b of $(id).children) b.setAttribute("aria-pressed", +b.dataset.n === v ? "true" : "false");
   $("#pathNow").textContent = [p.fav && "His favourite so far: " + names[p.fav] + ".", P.over(p, s.minutes) ? "He has had his " + s.minutes + " minutes. The letters are asleep until tomorrow." : `Played today: ${Math.floor(p.used / 60)} ${s.minutes ? `of ${s.minutes} minutes` : p.used >= 60 && p.used < 120 ? "minute" : "minutes"}.`, p.tree && `His tree has grown ${p.tree} time${p.tree > 1 ? "s" : ""}: once for every day he got to the end.`].filter(Boolean).join(" ");
   $("#pathAgain").hidden = !P.over(p, s.minutes); $("#pathAgain").textContent = `Wake them up: ${s.minutes} more minutes today`;
@@ -402,6 +432,13 @@ function drawPath(){
 for(const [id, key] of [["#chooseSeg", "choose"], ["#minutesSeg", "minutes"]]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-n]"); if(!b) return; app.state[key] = +b.dataset.n; app.save(); drawPath(); if(app.current === "home") app.show("home"); });
 $("#pathAgain").addEventListener("click", () => { P.again(app.state.path); app.save(); closePanel(); if(app.current === "home") app.show("home"); });
 $("#opens").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if(!b || !app.state.started) return; closePanel(); open(b.dataset.open); });
+$("#looks").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if(!b || !app.state.started) return; closePanel(); if(openNow().includes(b.dataset.open)) open(b.dataset.open); else lookAt(b.dataset.open); });
+/* what comes after the letters, how far he is, and what she has still to record */
+function drawNext(){
+  const now = openNow(), left = Object.keys(MISSING).length;
+  $("#soonText").textContent = [W.report(app.state), left ? `${left} of your lines for these are still to be recorded, and he doesn't see a game before its lines are there. You can look at one now: your missing words are written on the screen, and nothing you do there counts for him.` : now.length < P.EVERY.length ? "You can look at one before he gets to it. Nothing you do there counts for him." : ""].filter(Boolean).join(" ");
+  for(const b of $("#looks").children) b.classList.toggle("later", !now.includes(b.dataset.open));
+}
 
 const cog = $("#cog");
 cog.addEventListener("pointerdown", () => {
@@ -426,7 +463,8 @@ function openPanel(){
   nameIn.value = app.state.name;
   drawLetters();
   refreshProgress();
-  drawPath();
+  drawPath(); drawNext();
+  $("#swReading").setAttribute("aria-pressed", app.state.reading ? "true" : "false");
   $("#swAuto").setAttribute("aria-pressed",   app.state.auto    ? "true" : "false");
   $("#swSmall").setAttribute("aria-pressed",  app.state.small   ? "true" : "false");
   $("#swSounds").setAttribute("aria-pressed", app.state.sounds  ? "true" : "false");
@@ -490,7 +528,7 @@ fontsReady().then(() => {
   title();
 });
 
-window.app = app;   /* handy when poking at it in the console */
+window.app = app; app.games = games;   /* handy when poking at it in the console */
 
 /* ---------- carry the whole game onto the device ----------
    Registered quietly and allowed to fail: on file://, in a sandboxed frame, or

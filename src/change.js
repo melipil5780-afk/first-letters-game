@@ -20,7 +20,11 @@ export const CHANGE = {
   plow:  { truck: 4, man: 4, house: 4 },             /* its paint, the snowman's hat and scarf, and who lives there */
   party: { cloth: 4, balloon: 3, hats: 3 },
   wash:  { tiles: 4, duck: 4, sponge: 3 },
-  peek:  { wall: 4, doors: 3, step: 3 }              /* the colours, and what stands by the doors */
+  peek:  { wall: 4, doors: 3, step: 3 },             /* the colours, and what stands by the doors */
+  picnic: { cloth: 3, basket: 3 },
+  robot: { coat: 4, yard: 3 },                       /* its paint, and where it stands */
+  slide: { paint: 4, yard: 3 },
+  mail:  { street: 3, stamp: 3 }
 };
 
 /* what it looks like after `n` rounds of it */

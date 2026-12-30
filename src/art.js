@@ -45,12 +45,54 @@ const DRAWN = {
   zip: svg(`<path d="M50 6v52" stroke="#3b352e" stroke-width="12" stroke-dasharray="4 4"/>
     <path d="M44 4L44 52 16 96V4zM56 4v48l28 44V4z" fill="#3d7fa8"/>
     <rect x="40" y="46" width="20" height="18" rx="5" fill="#f6c94f" stroke="#c99a25" stroke-width="3"/>
-    <rect x="44" y="62" width="12" height="28" rx="6" fill="#f6c94f" stroke="#c99a25" stroke-width="3"/>`)
+    <rect x="44" y="62" width="12" height="28" rx="6" fill="#f6c94f" stroke="#c99a25" stroke-width="3"/>`),
+
+  /* ---- the words he reads in level two. Drawn, so that they are the same on every phone. None has a letter in it:
+     what he reads is the word, and the picture is what it means ---- */
+  fan: svg(`<path d="M30 94h40l-6-9H36z" fill="#2f86c1"/><path d="M46 66h8v20h-8z" fill="#5db4e8"/><circle cx="50" cy="40" r="35" fill="#e8f5fc"/>
+    <g fill="#ffb52e"><path d="M50 40C38 34 34 16 46 10c12-4 18 12 4 30z"/><path d="M50 40C38 34 34 16 46 10c12-4 18 12 4 30z" transform="rotate(120 50 40)"/><path d="M50 40C38 34 34 16 46 10c12-4 18 12 4 30z" transform="rotate(240 50 40)"/></g>
+    <g fill="none" stroke="#2f86c1"><circle cx="50" cy="40" r="35" stroke-width="5"/><circle cx="50" cy="40" r="22" stroke-width="1.600" opacity=".5"/></g><circle cx="50" cy="40" r="7" fill="#2f86c1"/>`),
+  man: svg(`<path d="M12 98q2-30 26-32h24q24 2 26 32z" fill="#3d7fa8"/><path d="M40 60h20v10q-10 9-20 0z" fill="#e3ac86"/><path d="M36 67l14 13 14-13 5 3-13 20-6-8-6 8-13-20z" fill="#fff"/>
+    <circle cx="24" cy="40" r="6" fill="#e3ac86"/><circle cx="76" cy="40" r="6" fill="#e3ac86"/><path d="M26 34q0-24 24-24t24 24v10q0 24-24 24T26 44z" fill="#f2c19c"/>
+    <path d="M26 42q4 4 6 4 18-6 36 0 2 0 6-4v6q-2 23-24 23T26 48z" fill="#6b4326"/><path d="M39 51q11-5 22 0-3 9-11 9t-11-9z" fill="#fff"/><path d="M24 36Q20 8 50 6t26 30q-4-12-10-15-18 4-32 0-6 3-10 15z" fill="#6b4326"/>
+    <circle cx="40" cy="36" r="3.400" fill="#332e27"/><circle cx="60" cy="36" r="3.400" fill="#332e27"/>`),
+  mom: svg(`<path d="M18 56Q8 10 44 8t34 44q4 14-4 22H22q-8-8-4-18z" fill="#7a4a2a"/><path d="M4 98q2-26 24-29h30q20 3 24 29z" fill="#ef6f8a"/><path d="M36 60h16v10q-8 8-16 0z" fill="#e3ac86"/>
+    <path d="M24 34q2-16 20-16t20 16v8q0 22-20 22T24 42z" fill="#f2c19c"/><path d="M22 38q-2-22 22-24 24 2 22 24-6-12-16-16-12 12-28 16z" fill="#7a4a2a"/>
+    <circle cx="36" cy="41" r="3" fill="#332e27"/><circle cx="52" cy="41" r="3" fill="#332e27"/><path d="M36 51q8 8 16 0" fill="none" stroke="#c2465c" stroke-width="3.400" stroke-linecap="round"/>
+    <path d="M56 98q-2-16 12-20h12q16 4 16 20z" fill="#ffd44d"/><circle cx="74" cy="66" r="16" fill="#f2c19c"/><path d="M58 66q-2-19 16-19t16 19q-6-9-14-10-8 8-18 10z" fill="#7a4a2a"/><circle cx="68" cy="67" r="2.300" fill="#332e27"/><circle cx="80" cy="67" r="2.300" fill="#332e27"/><path d="M69 73q5 5 10 0" fill="none" stroke="#c2465c" stroke-width="2.600" stroke-linecap="round"/>
+    <path d="M30 92q26-2 34-12" fill="none" stroke="#ef6f8a" stroke-width="11" stroke-linecap="round"/><circle cx="66" cy="79" r="5.500" fill="#f2c19c"/>`),
+  map: svg(`<path d="M6 24l28-10 32 10 28-10v64L66 88 34 78 6 88z" fill="#fff6dc" stroke="#c99a25" stroke-width="3" stroke-linejoin="round"/><path d="M34 14v64l32 10V24z" fill="#f3e2b4"/><path d="M8 58q14-10 26-4v22L8 85z" fill="#8ccbea"/><path d="M66 26l26-9v22q-14 8-26 2z" fill="#9ad17f"/><path d="M34 16l22 7q-4 14-22 10z" fill="#9ad17f"/>
+    <path d="M16 46q12-14 24 0t22 6 18 4" fill="none" stroke="#d8344a" stroke-width="4" stroke-dasharray="6 6" stroke-linecap="round"/><path d="M82 48c-7 0-10 5-10 9 0 6 10 15 10 15s10-9 10-15c0-4-3-9-10-9z" fill="#d8344a"/><circle cx="82" cy="57" r="3.600" fill="#fff"/><path d="M34 14v64M66 24v64" stroke="#c99a25" stroke-width="1.800" opacity=".6"/>`),
+  mop: svg(`<path d="M74 6L42 62" stroke="#c98f4e" stroke-width="7" stroke-linecap="round"/><path d="M30 56l22 13-4 8-23-13z" fill="#d8344a"/>
+    <g fill="none" stroke="#f3ecdc" stroke-width="8" stroke-linecap="round"><path d="M28 66Q14 74 10 90M33 69Q24 78 24 93M39 73q-4 10 0 21M44 75q4 8 12 17"/></g><g fill="none" stroke="#c9bda2" stroke-width="1.600" stroke-linecap="round"><path d="M24 70Q16 78 14 91M34 72Q28 80 29 93M42 76q0 8 6 16"/></g>
+    <path d="M64 62h30l-4 32H68z" fill="#5db4e8"/><ellipse cx="79" cy="62" rx="15" ry="5" fill="#d9f0fc"/><path d="M64 62q15-26 30 0" fill="none" stroke="#8b8f96" stroke-width="3"/>`),
+  net: svg(`<path d="M58 56l34 38" stroke="#c98f4e" stroke-width="8" stroke-linecap="round"/><path d="M12 28q-2 46 18 56 26-8 32-34z" fill="#eaf6fd"/>
+    <g fill="none" stroke="#8fb9d2" stroke-width="2.200"><path d="M20 24q-2 40 12 58M32 20q2 34 2 62M46 26q0 32-10 54M12 40q20 10 48 14M14 56q18 8 40 8M20 70q10 4 24 4"/></g>
+    <ellipse cx="38" cy="36" rx="30" ry="17" transform="rotate(32 38 36)" fill="none" stroke="#2f86c1" stroke-width="6"/>`),
+  nut: svg(`<path d="M34 8c18-6 34 6 32 22-1 8-4 12-1 20 6 16 0 42-20 44-22 1-30-22-22-40 4-9 0-12-2-20-2-12 4-22 13-26z" fill="#dba55c" stroke="#a9763d" stroke-width="3"/>
+    <g fill="none" stroke="#a9763d" stroke-width="2.600" stroke-linecap="round"><path d="M38 14q-6 14 0 26M50 12q6 14-2 30M34 58q-6 14 4 28M46 54q-2 16 2 32M57 58q4 12-3 26M28 30q10 5 32 2M26 70q16 6 36 0"/></g><path d="M30 18q3-6 8-7" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6" fill="none"/>`),
+  /* a boy, and the one leg he is showing: by itself it looked as if somebody had lost it */
+  leg: svg(`<path d="M56 60q30-12 40 8-8 26-40 10z" fill="#ffe487"/><circle cx="38" cy="18" r="14" fill="#f2c19c"/><path d="M23 18Q22 2 38 2t16 14q-8-5-16-5T23 18z" fill="#6b4326"/><circle cx="34" cy="19" r="2.200" fill="#332e27"/><circle cx="44" cy="19" r="2.200" fill="#332e27"/><path d="M34 25q5 4 10 0" fill="none" stroke="#c2465c" stroke-width="2.200" stroke-linecap="round"/>
+    <path d="M26 32h24l3 26H24z" fill="#5dbb63"/><path d="M27 36L12 50M50 36l14 10" stroke="#f2c19c" stroke-width="7" stroke-linecap="round"/><path d="M31 62v26" stroke="#dcc4b2" stroke-width="10"/><path d="M23 88h13v8H18q0-7 5-8z" fill="#b9b1a2"/>
+    <path d="M24 56h29l2 12H40l-2-2v8H24z" fill="#2f86c1"/><path d="M50 62l28 6" stroke="#f2c19c" stroke-width="12"/><path d="M66 65l14 3" stroke="#fff" stroke-width="12"/><path d="M78 58l8-6q7 2 6 12l-4 14-12-3z" fill="#d8344a"/>`),
+  log: svg(`<path d="M22 34h58q14 2 14 18T80 72H22z" fill="#8a5a34"/><path d="M34 42h34M44 52h40M36 62h28" stroke="#6b4326" stroke-width="3" stroke-linecap="round"/><path d="M60 34q0-12 8-16l6 6q-5 3-4 10z" fill="#8a5a34"/><path d="M70 20q4-14 18-12-2 14-18 12z" fill="#5dbb63"/>
+    <ellipse cx="22" cy="53" rx="15" ry="19" fill="#f0cf9b" stroke="#6b4326" stroke-width="4"/><g fill="none" stroke="#c98f4e" stroke-width="2.600"><ellipse cx="22" cy="53" rx="9.500" ry="12.500"/><ellipse cx="22" cy="53" rx="4" ry="6"/></g>`),
+  /* a smiling face, and the finger on the lip */
+  lip: svg(`<circle cx="50" cy="46" r="42" fill="#f2c19c"/><path d="M8 44Q6 2 50 2t42 42Q82 22 60 20 34 30 8 44z" fill="#6b4326"/><circle cx="33" cy="42" r="5" fill="#332e27"/><circle cx="67" cy="42" r="5" fill="#332e27"/><circle cx="24" cy="58" r="7" fill="#f0a08c" opacity=".6"/><circle cx="76" cy="58" r="7" fill="#f0a08c" opacity=".6"/>
+    <path d="M34 61q8-4 16 0 8-4 16 0-6 15-16 15T34 61z" fill="#dd8279"/><path d="M37 62.500q13 3 26 0-5 5.500-13 5.500t-13-5.500z" fill="#fff"/><path d="M58 100l-6-24q0-6 5-6t7 5l3 9 12 3q7 2 7 13z" fill="#e3ac86" stroke="#b97f58" stroke-width="2.400" stroke-linejoin="round"/>`),
+  rug: svg(`<g stroke="#f3e2b4" stroke-width="3.400" stroke-linecap="round"><path d="M9 82l-3 10M20 82l-2 11M31 82l-1 11M42 82v11M53 82v11M64 82v11M75 82l1 11M86 82l2 11M92 82l4 10"/></g><path d="M20 28h60l14 56H6z" fill="#d8344a"/><path d="M26 34h48l11 44H15z" fill="#fff0c2"/><path d="M31 40h38l8 32H23z" fill="#3d7fa8"/>
+    <path d="M50 42l14 14-14 14-14-14z" fill="#ffc93a"/><path d="M50 49l7 7-7 7-7-7z" fill="#d8344a"/><g stroke="#f3e2b4" stroke-width="2.600" stroke-linecap="round"><path d="M23 27l-1-7M32 27v-7M41 27v-7M50 27v-7M59 27v-7M68 27v-7M77 27l1-7"/></g>`),
+  /* a crayon, and what he has just scribbled with it */
+  red: svg(`<path d="M8 78q10-22 14-6t12-4 12 4 12-6 12 4 12-8 8 8" fill="none" stroke="#e0202f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 92q30-8 74-3" fill="none" stroke="#e0202f" stroke-width="8" stroke-linecap="round"/>
+    <g transform="rotate(38 60 40)"><path d="M48 6q0-4 4-4h16q4 0 4 4v50H48z" fill="#e8303e"/><path d="M48 56h24l-7 15q-1 3-5 3t-5-3z" fill="#c1121f"/><path d="M48 14h24v5H48zM48 44h24v5H48z" fill="#8f0d18"/><path d="M48 19h24v25H48z" fill="#ff5a66"/><path d="M52 4h4v50h-4z" fill="#fff" opacity=".35"/></g>`),
+  nap: svg(`<path d="M6 34h8v56H6zM86 50h8v40h-8z" fill="#a9763d"/><path d="M10 66h80v16H10z" fill="#c98f4e"/><path d="M14 50q0-8 10-8h18q8 0 8 10v14H14z" fill="#fff"/><circle cx="36" cy="46" r="15" fill="#f2c19c"/><path d="M21 46Q18 28 37 29t14 17q-6-8-14-8-8 6-16 8z" fill="#6b4326"/>
+    <path d="M27 48q4 4 8 0M40 48q4 4 8 0" fill="none" stroke="#332e27" stroke-width="2.400" stroke-linecap="round"/><path d="M34 55q3 2 6 0" fill="none" stroke="#c2465c" stroke-width="2.200" stroke-linecap="round"/><path d="M34 60q24-8 54 4v18H30q-2-14 4-22z" fill="#5aa9e6"/><path d="M33 62q24-8 55 4v5q-30-10-56-3z" fill="#fff"/>
+    <g fill="#ffd44d"><path d="M46 78l1.500 3.200 3.500.4-2.600 2.400.7 3.500-3.100-1.700z" opacity="0"/><circle cx="50" cy="77" r="2.600"/><circle cx="64" cy="75" r="2.600"/><circle cx="78" cy="78" r="2.600"/></g><path d="M74 8a13 13 0 1 0 14 18A15 15 0 0 1 74 8z" fill="#ffd44d"/>`)
 };
 const EMOJI = {
   apple:"🍎", ball:"⚽", duck:"🦆", egg:"🥚", fish:"🐟", goat:"🐐", hat:"🎩", kite:"🪁",
   moon:"🌙", orange:"🍊", pencil:"✏️", queen:"👸", rain:"🌧️", sun:"☀️", tree:"🌳",
-  umbrella:"☂️", van:"🚐", web:"🕸️", box:"📦", "yo-yo":"🪀", leaf:"🍃"
+  umbrella:"☂️", van:"🚐", web:"🕸️", box:"📦", "yo-yo":"🪀", leaf:"🍃", run:"🏃"
 };
 
 /* A picture of a word, or "" when there isn't one he should be shown. */

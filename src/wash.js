@@ -20,7 +20,7 @@ import * as S from "./sfx.js";
 import * as L from "./learn.js";
 import * as F from "./foam.js";
 import { friend, jiggle, picture, wordFor, HUES, GLYPH, lineOf, suitFor } from "./art.js";
-import { tell } from "./tell.js";
+import { tell, sayIt } from "./tell.js";
 import { real } from "./stage.js";
 import { bathroom, inRow } from "./bath.js";
 import { funny, play } from "./silly.js";
@@ -215,6 +215,8 @@ export function makeWash(app){
     const heard = V.wait(fresh ? 0 : GUESS).then(() => V.done()).then(() => here() && tell(f, ch, { word: app.state.sayWord, here, onWord: () => { if(!suitFor(ch)) show(); } }))
       .then(whole => whole && his && V.next(here, his));
     await Promise.all([heard, V.wait(2600)]);
+    if(!here()) return;
+    if(dried.length === 1) await sayIt(spot, ch, here);      /* once in a bath: the second of them */
     if(!here()) return;
     await play(f, funny(), app.reduced);
     if(!here()) return;

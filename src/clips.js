@@ -74,6 +74,11 @@ export const CLIPS = {
   "touch": [
     "touch-duck"
   ],
+  "hunt": [],
+  "robot": [],
+  "slow": [],
+  "slide": [],
+  "mail": [],
   "sayit": {
     "A": "sayit-a",
     "B": "sayit-b",
@@ -189,6 +194,59 @@ export const CLIPS = {
 
 /* Every word that has a recording, by letter. */
 export const WORDS = CLIPS.words;
+
+/* What the newer games still need from her. A game with something missing is never shown to him; a
+   grown-up can look at it from the settings, and then these words are written where she will say them. */
+export const MISSING = {
+  "hunt-whatstarts": "What starts with...",
+  "hunt-whatdoes": "What does it start with?",
+  "hunt-yourturn": "Now you say it!",
+  "robot-says": "The robot says...",
+  "robot-sun": "sss ... un",
+  "robot-moon": "mmm ... oon",
+  "robot-fish": "fff ... ish",
+  "robot-leaf": "lll ... eaf",
+  "robot-nest": "nnn ... est",
+  "robot-rain": "rrr ... ain",
+  "robot-van": "vvv ... an",
+  "robot-jam": "j ... am",
+  "robot-hat": "h ... at",
+  "robot-cup": "c ... up",
+  "robot-duck": "d ... uck",
+  "robot-goat": "g ... oat",
+  "slow-sun": "sssuuunnn",
+  "slide-go": "Down the slide!",
+  "slow-fan": "fffaaannn",
+  "slow-van": "vvvaaannn",
+  "slow-man": "mmmaaannn",
+  "slow-mom": "mmmooommm",
+  "slow-run": "rrruuunnn",
+  "slow-map": "mmmaaap",
+  "slow-mop": "mmmooop",
+  "slow-net": "nnneeet",
+  "slow-nut": "nnnuuut",
+  "slow-leg": "llleeeg",
+  "slow-log": "lllooog",
+  "slow-lip": "llliiip",
+  "slow-rug": "rrruuug",
+  "slow-red": "rrreeed",
+  "slow-nap": "nnnaaap",
+  "word-fan": "fan",
+  "word-man": "man",
+  "word-mom": "mom",
+  "word-run": "run",
+  "word-map": "map",
+  "word-mop": "mop",
+  "word-net": "net",
+  "word-nut": "nut",
+  "word-leg": "leg",
+  "word-log": "log",
+  "word-lip": "lip",
+  "word-rug": "rug",
+  "word-red": "red",
+  "word-nap": "nap",
+  "mail-where": "Who gets this one?"
+};
 
 export function pick(list, rnd = Math.random){
   return list && list.length ? list[Math.floor(rnd() * list.length)] : null;

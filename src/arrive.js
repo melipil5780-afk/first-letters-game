@@ -15,7 +15,7 @@ import * as V from "./voice.js";
 import * as S from "./sfx.js";
 import * as L from "./learn.js";
 import { friend, jiggle, picture, suitFor, wordFor, anyHue } from "./art.js";
-import { tell } from "./tell.js";
+import { tell, yourTurn } from "./tell.js";
 import { real } from "./stage.js";
 import { playroom } from "./parcel.js";
 
@@ -102,6 +102,8 @@ export function makeArrive(app){
     } while(left);                 /* he missed some of it, so he hears it again */
     await V.wait(250);
     if(me !== life) return;
+    /* he has heard it: now he says it himself, and then she does */
+    await yourTurn(him, () => me === life); if(!await back()) return;
     /* and once more, because the first time he was looking at the parcel */
     if(!V.talking()){ jiggle(him.firstChild, app.reduced); if(mum) jiggle(mum.firstChild, app.reduced);      /* the two of them: one name for both */ await V.say(V.letterClip(ch)); }
     if(me === life) goSoon(900);

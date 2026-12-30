@@ -169,8 +169,8 @@ export function makeParty(app){
   async function question(){
     if(document.hidden || phase !== "candles") return;
     if(V.talking()){ V.keep(); return soon(300); }
-    const me = life, was = target, still = () => here(me) && live && was === target, card = () => { if(still()) ask.show(q.face(), !q.shown()); };
-    if(live && unanswered > 1) hint();
+    const me = life, was = target, still = () => here(me) && live && was === target, card = () => { if(still()){ ask.show(q.face(), !q.shown()); if(q.helped) hint(); } };
+    if(live && unanswered > 1) q.helped = true;
     if(!live){ live = true; q.start(target, sound, true, picks.length); }
     const owed = q.held(c => picks.some(b => b.ch === c));
     if(owed){ jiggle(picks.find(b => b.ch === owed).querySelector(".friend"), app.reduced); await V.say(V.letterClip(owed)); await V.wait(300); if(!still()) return; if(V.talking()) return soon(300); }
@@ -178,6 +178,7 @@ export function makeParty(app){
     const ok = await V.question(target, sound, q.asking(still), card);
     if(!still()) return;
     if(!ok) return soon(1200);
+    if(q.owes()) return soon(600);      /* he touched one while she was talking: whose name was that? */
     if(++unanswered < 3) soon(8000);
   }
   function hint(){
@@ -200,7 +201,6 @@ export function makeParty(app){
     if(how !== "wrong") return say(b);                   /* before he has heard which one she wants: it is not an answer */
     jiggle(b.querySelector(".friend"), app.reduced);
     S.bonk(); V.say(...V.called(b.ch, sound));
-    if(q.helped){ ask.show(target); hint(); }
     soon(1200);
   }
   const say = b => { jiggle(b.querySelector(".friend"), app.reduced); if(!live && !V.label(b.ch)){ S.drop(); if(picks.includes(b)) q.hold(b.ch); } };

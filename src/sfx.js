@@ -143,7 +143,10 @@ export function landed(where){
   if(where === "pop" || where === "wash"){ plop(where === "wash" ? 3 : 0); splash(); }
   else if(where === "train") toot();
   else if(where === "party") sparkle();
-  else if(where === "plow") flump();
+  else if(where === "plow" || where === "picnic") flump();
+  else if(where === "robot") beep();
+  else if(where === "slide") whoosh();
+  else if(where === "mail") boing();
   else clunk();
 }
 
