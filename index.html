@@ -52,6 +52,9 @@
 <link rel="modulepreload" href="src/robot.js">
 <link rel="modulepreload" href="src/slide.js">
 <link rel="modulepreload" href="src/mail.js">
+<link rel="modulepreload" href="src/wagons.js">
+<link rel="modulepreload" href="src/book.js">
+<link rel="modulepreload" href="src/pages.js">
 <link rel="modulepreload" href="src/arrive.js">
 <link rel="modulepreload" href="src/parcel.js">
 <!-- /list -->
@@ -115,6 +118,14 @@
       <button class="tile" data-game="mail" type="button" hidden>
         <span class="shot"><img src="art/card-mail.webp" width="520" height="520" alt="" draggable="false" loading="lazy"></span><img class="who" src="art/who-mail.webp" alt="" draggable="false" loading="lazy">
         <b>Mail</b>
+      </button>
+      <button class="tile" data-game="wagons" type="button" hidden>
+        <span class="shot"><img src="art/card-wagons.webp" width="520" height="520" alt="" draggable="false" loading="lazy"></span><img class="who" src="art/who-wagons.webp" alt="" draggable="false" loading="lazy">
+        <b>Word train</b>
+      </button>
+      <button class="tile" data-game="book" type="button" hidden>
+        <span class="shot"><img src="art/card-book.webp" width="520" height="520" alt="" draggable="false" loading="lazy"></span><img class="who" src="art/who-book.webp" alt="" draggable="false" loading="lazy">
+        <b>Little book</b>
       </button>
     </div>
     <!-- the friend who walks with him, and everybody asleep at the end of the day -->
@@ -270,6 +281,34 @@
     <div id="mail" class="world"></div>
   </section>
 
+  <!-- ============ the word train: he builds a word ============ -->
+  <section class="screen" data-screen="wagons" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+      <span class="ask" id="wagonsAsk"></span>
+      <button class="icon" id="wagonsAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+    <div id="wagons" class="world"></div>
+  </section>
+
+  <!-- ============ our little book: he reads a page ============ -->
+  <section class="screen" data-screen="book" hidden>
+    <div class="topbar">
+      <button class="icon" data-home type="button" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5.5 10v9h13v-9"/></svg>
+      </button>
+      <span class="ask" id="bookAsk"></span>
+      <button class="icon" id="bookAgain" type="button" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+    <div id="book" class="world"></div>
+  </section>
+
 </div>
 
 <button id="cog" type="button" aria-label="Grown-up settings">
@@ -358,7 +397,7 @@
     <p class="ask1" id="soonTitle">The next games</p>
     <p class="sub" id="soonText" style="margin:4px 0 8px"></p>
     <div class="opens" id="looks">
-      <button type="button" data-open="picnic">Picnic</button><button type="button" data-open="robot">Slow robot</button><button type="button" data-open="slide">Word slide</button><button type="button" data-open="mail">Mail</button>
+      <button type="button" data-open="picnic">Picnic</button><button type="button" data-open="robot">Slow robot</button><button type="button" data-open="slide">Word slide</button><button type="button" data-open="mail">Mail</button><button type="button" data-open="wagons">Word train</button><button type="button" data-open="book">Little book</button>
     </div>
     <div class="row">
       <div class="txt"><b>Reading games, when he is ready</b><span>They open by themselves once he has mastered every letter of four words. Off keeps him on letters.</span></div>

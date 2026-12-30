@@ -25,12 +25,12 @@
 export const GAMES = ["pop", "train", "plow", "party", "wash", "peek"];
 export const FINDS = ["pop", "train", "party", "plow"];
 /* The ones that open later, each when he is ready for it (words.js says when): `open` below is all there are
-   for him just now. The first belongs with the letters; the other three are the beginning of reading.
+   for him just now. The first belongs with the letters; the others are the beginning of reading.
      - A game that has just opened is the next thing he is shown.
      - Once he reads, every other "next" is a reading game. Not every one: his letters go on.
      - Whatever else is there, one of the places is still a game where he finds letters.
      - "All" is never more than MOST: the letters keep their four, and the rest take turns. */
-export const READS = ["robot", "slide", "mail"], MORE = ["picnic", ...READS], EVERY = [...GAMES, ...MORE], CALM = ["wash", "peek"], MOST = 7;
+export const READS = ["robot", "slide", "mail", "wagons", "book"], MORE = ["picnic", ...READS], EVERY = [...GAMES, ...MORE], CALM = ["wash", "peek"], MOST = 7;
 export const CHOICES = [2, 3, 6], MINUTES = [5, 10, 15, 20, 30, 0], USUAL = 10;      /* 0: no bedtime */
 const finds = g => FINDS.includes(g), asks = g => !CALM.includes(g), reads = g => READS.includes(g);
 

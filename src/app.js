@@ -22,6 +22,8 @@ import { makePicnic } from "./picnic.js";
 import { makeRobot }  from "./robot.js";
 import { makeSlide }  from "./slide.js";
 import { makeMail }   from "./mail.js";
+import { makeWagons } from "./wagons.js";
+import { makeBook } from "./book.js";
 import * as W         from "./words.js";
 import { makeArrive } from "./arrive.js";
 
@@ -228,7 +230,9 @@ const games = {
   picnic: makePicnic(app),
   robot:  makeRobot(app),
   slide:  makeSlide(app),
-  mail:   makeMail(app)
+  mail:   makeMail(app),
+  wagons: makeWagons(app),
+  book:   makeBook(app)
 };
 const parcel = games.arrive = makeArrive(app);
 let playing = null, sitting = false;
@@ -278,7 +282,7 @@ function home(){
 /* A look at a game he has not got to yet, or that she has still to record. Nothing of it counts for him */
 function lookAt(which){
   V.hush(); if(playing && games[playing]) games[playing].leave();
-  const s = app.state, all = L.LETTERS, two = { ...W.fresh(), on: "look", ear: W.LETTERS_FROM, words: Object.fromEntries(W.READ.slice(0, 6).map(w => [w, { slid: 2, box: 1, days: 1, on: "", seen: 0 }])) };
+  const s = app.state, all = L.LETTERS, two = { ...W.fresh(), on: "look", ear: W.LETTERS_FROM, words: Object.fromEntries([...W.TWO, ...W.READ].map(w => [w, { slid: 2, box: 2, made: 0, days: 1, on: "", seen: 0 }])) };
   app.sample = { ...s, hist: Object.fromEntries(all.map(c => [c, { box: L.KNOWN, seen: 9, right: 9, wrong: 0, last: 0, days: 3, knew: true }])), set: [...all], off: [], soon: [], recent: [], first: { S: 3, M: 3, B: 3 }, two, path: P.fresh(), round: 0 };
   V.rehearse(true); playing = which; games[which].enter();
 }
@@ -435,7 +439,7 @@ $("#opens").addEventListener("click", e => { const b = e.target.closest("[data-o
 $("#looks").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if(!b || !app.state.started) return; closePanel(); if(openNow().includes(b.dataset.open)) open(b.dataset.open); else lookAt(b.dataset.open); });
 /* what comes after the letters, how far he is, and what she has still to record */
 function drawNext(){
-  const now = openNow(), left = Object.keys(MISSING).length;
+  const now = openNow(), left = Object.keys(MISSING).filter(n => !W.LATER.some(w => n === "slow-" + w || n === "word-" + w)).length;      /* sixteen words are for much later, and nothing waits for them */
   $("#soonText").textContent = [W.report(app.state), left ? `${left} of your lines for these are still to be recorded, and he doesn't see a game before its lines are there. You can look at one now: your missing words are written on the screen, and nothing you do there counts for him.` : now.length < P.EVERY.length ? "You can look at one before he gets to it. Nothing you do there counts for him." : ""].filter(Boolean).join(" ");
   for(const b of $("#looks").children) b.classList.toggle("later", !now.includes(b.dataset.open));
 }

@@ -24,8 +24,10 @@ import { chooser } from "./choose.js";
 import { garden } from "./garden.js";
 import { M, chain, rgb } from "./stage.js";
 
-/* the things that start with a letter: she has said the word, and there is a picture of it */
-export const things = c => (WORDS[c] || []).filter(w => picture(w));
+/* the things that start with a letter: she has said the word, and there is a picture of it. And they are things: nobody can
+   say what "red" or "up" is from a picture, and Mom doesn't go in a basket */
+const NOT = ["up", "run", "nap", "red", "man", "mom"];
+export const things = c => (WORDS[c] || []).filter(w => picture(w) && !NOT.includes(w));
 const BASKET = `<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M20 46C20 -8 100 -8 100 46" fill="none" stroke="#b97f42" stroke-width="7"/><path d="M8 44h104l-12 48q-2 6-8 6H28q-6 0-8-6z" fill="#d9a55c"/><path d="M11 56h98M14 68h92M17 80h86M32 46l6 50M52 46l2 50M72 46l-2 50M92 46l-8 50" stroke="#b97f42" stroke-width="3" fill="none"/><rect x="4" y="38" width="112" height="12" rx="6" fill="#ecc386"/></svg>`;
 
 export function makePicnic(app){

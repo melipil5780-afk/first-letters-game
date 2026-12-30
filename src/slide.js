@@ -1,6 +1,6 @@
 /* The word slide: the sounds of a word run into each other.
  *
- * Three letters he has mastered stand in a row, and above them is a slide. He slides the
+ * Two letters he has mastered, or three, stand in a row, and above them is a slide. He slides the
  * sheep down it with his finger, and she says the word as slowly as he goes: "sssuuunnn".
  * It is one sound turning into the next and never three with gaps between them: children who
  * were taught to run the sounds together could then read new words far better than children who
@@ -39,8 +39,8 @@ export function makeSlide(app){
     Object.assign(geo, { W: w, H: h, wide });
   }
   const where = u => ({ x: geo.x0 + (geo.x1 - geo.x0) * u, y: geo.y0 + (geo.y1 - geo.y0) * down_(u) });
-  /* one letter under each third of the slide; and then all together, as close as they are in a word */
-  const spot = (i, together) => { const o = spell(word)[i], drop = o.drop / 130 * geo.w * 1.3; return { x: together ? geo.W / 2 + o.x / 100 * geo.w * 1.04 : where((i + .5) / 3).x, y: geo.line + drop, w: geo.w, h: geo.w * 1.3 }; };
+  /* one letter under each part of the slide; and then all together, as close as they are in a word */
+  const spot = (i, together) => { const o = spell(word)[i], drop = o.drop / 130 * geo.w * 1.3; return { x: together ? geo.W / 2 + o.x / 100 * geo.w * 1.04 : where((i + .5) / word.length).x, y: geo.line + drop, w: geo.w, h: geo.w * 1.3 }; };
   function clear(){ gl && gl.stop(); gl = null; drag = null; for(const e of [...world.children]) if(!e.classList.contains("real3d")) e.remove(); letters = []; sheep = pic = bench = chute = null; }
 
   function begin(){
@@ -68,11 +68,11 @@ export function makeSlide(app){
   window.addEventListener("pointermove", e => {
     if(!drag || e.pointerId !== drag.id || phase !== "go") return;
     if(Math.abs(e.clientX - drag.x) > 9) drag.moved = true;
-    if(drag.moved && e.clientX > drag.far){ goal = Math.min(3, goal + (e.clientX - drag.far) / (geo.x1 - geo.x0) * 3 * 1.08); drag.far = e.clientX; idle = 0; }
+    if(drag.moved && e.clientX > drag.far){ goal = Math.min(word.length, goal + (e.clientX - drag.far) / (geo.x1 - geo.x0) * word.length * 1.08); drag.far = e.clientX; idle = 0; }
     else if(e.clientX < drag.far - 30) drag.far = e.clientX + 30;      /* back again, and forwards: he goes on from where it is */
   });
   for(const up of ["pointerup", "pointercancel"]) window.addEventListener(up, e => {
-    if(!drag || e.pointerId !== drag.id) return; const tap = !drag.moved && up === "pointerup"; drag = null; if(phase === "go" && tap) goal = Math.min(3, Math.floor(Math.max(goal, cur) + 1.02));
+    if(!drag || e.pointerId !== drag.id) return; const tap = !drag.moved && up === "pointerup"; drag = null; if(phase === "go" && tap) goal = Math.min(word.length, Math.floor(Math.max(goal, cur) + 1.02));
   });
 
   function step(t){
@@ -80,13 +80,13 @@ export function makeSlide(app){
     if(phase === "set" && back){ back = Math.min(1, back + dt / .62); const a = where(1), b = where(0); move(a.x + (b.x - a.x) * back, a.y + (b.y - a.y) * back - Math.sin(back * Math.PI) * geo.H * .10); return; }
     if(phase !== "go" || document.hidden) return;
     if(!showing && !drag && cur >= goal && !V.talking()){ idle += dt; if(idle > WAITS){ showing = true; idle = 0; } }
-    if(showing) goal = Math.min(3, goal + dt * 3 / SHOWN);
+    const N = word.length; if(showing) goal = Math.min(N, goal + dt * 3 / SHOWN);
     const go = Math.min(goal - cur, dt * 3 / QUICKEST);
     if(go > .0004){
-      if(!gl && !mute){ V.hush(); gl = V.glide("slow-" + word, 3); mute = !gl; }
-      cur += go; gl && gl.go(cur); const i = Math.min(2, Math.floor(cur)); if(i !== at){ at = i; letters.forEach((b, k) => b.classList.toggle("now", k === i)); bounce(letters[i]); if(mute) S.tick(i); }
+      if(!gl && !mute){ V.hush(); gl = V.glide("slow-" + word, N); mute = !gl; }
+      cur += go; gl && gl.go(cur); const i = Math.min(N - 1, Math.floor(cur)); if(i !== at){ at = i; letters.forEach((b, k) => b.classList.toggle("now", k === i)); bounce(letters[i]); if(mute) S.tick(i); }
     } else gl && gl.still();
-    const p = where(cur / 3); move(p.x, p.y); if(cur > 2.995) landed();
+    const p = where(cur / N); move(p.x, p.y); if(cur > N - .005) landed();
   }
   const move = (x, y) => put(sheep, { x, y, w: geo.pet });
 
@@ -108,7 +108,7 @@ export function makeSlide(app){
 
   app.$("#slideAgain").addEventListener("click", () => { if(phase === "go" && !drag && cur >= goal){ showing = true; idle = 0; } else if(phase === "done" && pic && !V.talking()) V.say(V.wordClip(word)); });
   window.addEventListener("resize", () => { if(app.current !== "slide") return; clearTimeout(rt); rt = setTimeout(() => {
-    if(app.current !== "slide" || !sheep || seen === world.clientWidth + "x" + world.clientHeight) return; lay(); draw(); letters.forEach((b, i) => put(b, spot(i, phase === "done"))); if(pic) put(pic, geo.pic); const p = where(phase === "go" || phase === "set" ? cur / 3 : 1); move(p.x, p.y);
+    if(app.current !== "slide" || !sheep || seen === world.clientWidth + "x" + world.clientHeight) return; lay(); draw(); letters.forEach((b, i) => put(b, spot(i, phase === "done"))); if(pic) put(pic, geo.pic); const p = where(phase === "go" || phase === "set" ? cur / word.length : 1); move(p.x, p.y);
   }, 220); });
 
   /* ---------- the picture ---------- */
@@ -128,7 +128,7 @@ export function makeSlide(app){
       { const X = ox - S1 * .36, h = G.y - oy, m = Math.max(3, Math.round(h / (S1 * .30))); for(let i = 1; i < m; i++) st.put(T.m("pin"), chain(M.at(X, G.y - h * i / m, z + D * .92), M.rx(-Math.PI / 2), M.at(0, 0, 0, S1 * .038, D * 1.84, S1 * .038)), mix(B, [1, 1, 1], .25), O); }
       /* the sheep, on its seat */
       const r = st.rect(sheep), x = st.wx(r.cx, z), y = st.wy(r.b, z), u = Math.max(0, Math.min(1, (r.cx - geo.x0) / (geo.x1 - geo.x0))), a = where(Math.max(0, u - .02)), b = where(Math.min(1, u + .02)), riding = phase === "go" || phase === "down", want = riding ? -Math.atan2(b.y - a.y, b.x - a.x) * .8 : 0; tip += (want - tip) * (st.calm ? 1 : .2);
-      G.K.sheep(x, y - S1 * (.05 + Math.abs(tip) * .16), z, S1 * 1.15, .42, tip, riding && cur > .02 && cur < 2.98 ? .8 : 0, 0, world.classList.contains("listens") ? .25 : 0);
+      G.K.sheep(x, y - S1 * (.05 + Math.abs(tip) * .16), z, S1 * 1.15, .42, tip, riding && cur > .02 && cur < word.length - .02 ? .8 : 0, 0, world.classList.contains("listens") ? .25 : 0);
       /* a bench for the letters: a tail hangs down in front of it */
       const zb = G.at(geo.W / 2, geo.line + geo.w * .34)[1], kb = G.k(zb), top = st.wy(geo.line, zb), wb = (geo.x1 - geo.x0 + geo.w * 1.5) * kb, cx = st.wx(geo.W / 2, zb), hb = G.y - top, deep = geo.w * kb * .55, W1 = rgb("#c98f4e");
       for(let i = 0; i < 3; i++) st.put(T.m("soft"), M.at(cx, top + hb * .16, zb + deep * (.24 + i * .34), wb, hb * .30, deep * .31), mix(W1, [1, .9, .7], i * .12), { gloss: .15 }); for(const e of [-.40, .40]) st.put(T.m("soft"), M.at(cx + e * wb, G.y - hb * .36, zb + deep * .6, hb * .5, hb * .72, deep * .8), mix(W1, [0, 0, 0], .22), { gloss: .1 }); st.touch(cx, G.y - 3, zb + deep * .5, wb * .5, .30, .22);
@@ -148,9 +148,9 @@ export function makeSlide(app){
 /* The slow word by itself, one letter lighting after another as she comes to it. For when he is stuck on a word in the
    mail. light(i): which one it is just now, -1 for none. True if it was said to the end */
 export async function along(word, light, still){
-  const g = V.glide("slow-" + word, 3);
-  if(!g){ const line = V.has("slow-" + word); if(!line) return true; const t = [0, 420, 840].map((ms, i) => setTimeout(() => still() && light(i), ms)); await V.say(line); t.forEach(clearTimeout); light(-1); return still(); }
-  const all = g.at.reduce((a, b) => a + b, 0), slow = Math.max(1, 1.5 / all); let p = 0, was = performance.now();
-  while(still() && p < 3 && V.gliding(g)){ const now = performance.now(), i = Math.min(2, Math.floor(p)); light(i); p = Math.min(3, p + (now - was) / 1000 / (g.at[i] * slow)); was = now; g.go(p); await V.wait(16); }
-  light(-1); const done = p >= 3; await V.wait(160); g.stop(); return done && still();
+  const N = word.length, g = V.glide("slow-" + word, N);
+  if(!g){ const line = V.has("slow-" + word); if(!line) return true; const t = [0, 420, 840].slice(0, N).map((ms, i) => setTimeout(() => still() && light(i), ms)); await V.say(line); t.forEach(clearTimeout); light(-1); return still(); }
+  const all = g.at.reduce((a, b) => a + b, 0), slow = Math.max(1, N / 2 / all); let p = 0, was = performance.now();
+  while(still() && p < N && V.gliding(g)){ const now = performance.now(), i = Math.min(N - 1, Math.floor(p)); light(i); p = Math.min(N, p + (now - was) / 1000 / (g.at[i] * slow)); was = now; g.go(p); await V.wait(16); }
+  light(-1); const done = p >= N; await V.wait(160); g.stop(); return done && still();
 }

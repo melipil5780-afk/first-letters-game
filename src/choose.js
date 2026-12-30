@@ -12,6 +12,7 @@
  *   named(id, job)  what a wrong one says
  *   answer(job, ok, n)   keep the score (words.js)
  *   found(b, job, how)   he has it
+ *   more()          is there another one? Otherwise there are `many` of them, three
  *   set, lay, start, finale, clear, scene, tick    the rest of the picture */
 import * as V from "./voice.js";
 import * as S from "./sfx.js";
@@ -117,7 +118,7 @@ export function chooser(app, name, g){
     const all = picks; picks = job.stay ? picks : [];
     await g.found(b, job, q.how, all); if(!here(me)) return;
     while(document.hidden && here(me)) await V.wait(400); if(!here(me)) return;
-    if(++n < MANY) return turn();
+    if(g.more ? g.more() : ++n < MANY) return turn();
     phase = "end"; await g.finale(); if(here(me)) app.roundOver(name);
   }
 

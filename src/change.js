@@ -24,7 +24,9 @@ export const CHANGE = {
   picnic: { cloth: 3, basket: 3 },
   robot: { coat: 4, yard: 3 },                       /* its paint, and where it stands */
   slide: { paint: 4, yard: 3 },
-  mail:  { street: 3, stamp: 3 }
+  mail:  { street: 3, stamp: 3 },
+  wagons: { engine: 4, yard: 3 },
+  book:  { cover: 4, yard: 3 }
 };
 
 /* what it looks like after `n` rounds of it */

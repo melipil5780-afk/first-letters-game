@@ -1,5 +1,5 @@
 /* Mum's voice. Every word the child hears is a real recording — nothing synthetic. */
-import { CLIPS, WORDS, MISSING, pick as pickOne } from "./clips.js";
+import { CLIPS, MISSING, pick as pickOne } from "./clips.js";
 
 import { context, tapped } from "./sfx.js";
 import { joints, grain, timeAt, pieces } from "./stretch.js";
@@ -133,6 +133,9 @@ function written(name){
   const e = document.createElement("div"); e.className = "unsaid"; e.innerHTML = "<small>your voice, once it is recorded</small><b></b>"; e.lastChild.textContent = MISSING[name]; document.body.append(e);
   return new Promise(res => { let over = false; const me = { name, stop(){ if(over) return; over = true; clearTimeout(t); setTimeout(() => e.remove(), 350); if(playing === me) playing = null; res(); } }, t = setTimeout(() => { ended = { name, at: performance.now() }; me.stop(); }, 650 + MISSING[name].length * 45); playing = me; });
 }
+
+/* how long a line of hers takes, in milliseconds: the words of a sentence light up as she reads it */
+export function lasts(name){ if(name in MISSING) return 650 + MISSING[name].length * 45; const f = about(name); return f ? (f.to - f.from) * 1000 : 2000; }
 
 const PATIENT = 3000;             /* how long she waits for a recording that is still on its way */
 export function play(called){
@@ -470,7 +473,7 @@ export function reactIfQuiet(what){
 /* A clip by name, but only if she has recorded it; otherwise nothing, and
    say() steps over nothing. */
 export const has = n => (Object.values(CLIPS).some(v => Array.isArray(v) && v.includes(n)) || rehearsing && n in MISSING ? n : null);
-/* Really recorded, the words as well */
-export const recorded = n => !(n in MISSING) && (!!has(n) || n.startsWith("word-") && Object.values(WORDS).some(l => l.includes(n.slice(5))));
+/* Really recorded, and not only written on the screen */
+export const recorded = n => !(n in MISSING) && !!has(n);
 /* The recordings with his name in them: look, turn, your, call... */
 export const named = which => has("name-" + which);

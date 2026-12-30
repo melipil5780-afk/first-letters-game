@@ -134,7 +134,7 @@ export function kit(S){
 }
 
 /* what stands where, from the front of it to the middle */
-const DEEP = { pop: .40, train: .46, wash: .34, peek: .34, party: .44, plow: .40, picnic: .40, robot: .30, slide: .36, mail: .34 }, HUE = { picnic: 145, robot: 28, slide: 205, mail: 328, pop: 328, train: 28, wash: 205, peek: 145, party: 268, plow: 4 };
+const DEEP = { pop: .40, train: .46, wash: .34, peek: .34, party: .44, plow: .40, picnic: .40, robot: .30, slide: .36, mail: .34, wagons: .34, book: .36 }, HUE = { picnic: 145, robot: 28, slide: 205, mail: 328, wagons: 205, book: 145, pop: 328, train: 28, wash: 205, peek: 145, party: 268, plow: 4 };
 
 /* way: what the path has to show. { late: how low the sun is, tree: how tall, walk: he has just
    come from a game, past: the games he rides past then, the latest first, view: what it looks like here,
@@ -210,7 +210,7 @@ export function meadow(host, letters, last = "pop", way = {}){
     const off = (x, z) => way.bridge && pan && Math.abs(x - brook(z)) < home.W * 1.5 ? 0 : Math.min(...line.map(p => Math.hypot(p[0] - x, p[1] - z))) / wide;
     for(const line of lines) for(let i = 0; i < line.length; i++) for(const e of [-1, 1]) if(r() < .42 && !at.some(q => Math.hypot(line[i][0] - q.X, line[i][1] - q.z) < q.S * .56) && !(home && Math.hypot(line[i][0] - home.at[0], line[i][1] - home.at[1]) < wide * 3)){ const p = line[i], q = line[Math.min(line.length - 1, i + 1)], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, k = wide * (1.12 + r() * .2); stuff.push({ what: "stone", x: p[0] - dz / l * e * k, z: p[1] + dx / l * e * k, s: wide * (.13 + r() * .13), r: r(), n: r() }); }
     /* the sheep waits on the nearest open patch of grass: not in front of a game, a name or the button */
-    const TOP = { pop: .30, train: .08, wash: .10, peek: .02, party: .02, plow: .10, picnic: .26, robot: .02, slide: .10, mail: .04 }, sw = at[0].r.w * (fork ? .36 : .46), sh = at[0].r.w * (fork ? .30 : .38), spot = [];
+    const TOP = { pop: .30, train: .08, wash: .10, peek: .02, party: .02, plow: .10, picnic: .26, robot: .02, slide: .10, mail: .04, wagons: .20, book: .12 }, sw = at[0].r.w * (fork ? .36 : .46), sh = at[0].r.w * (fork ? .30 : .38), spot = [];
     const keep = home ? [...at, { r: { x: home.r.x - 6, y: home.r.y, w: home.r.w * (pal ? 2.35 : 1) + 12, h: home.r.h, b: home.r.b + 10 } }, { r: { x: end.sx - end.h * .36, y: end.sy - end.h, w: end.h * .72, h: end.h, b: end.sy + 4 } }] : at;
     for(let sy = st.H * .24; sy < st.H * .985; sy += st.H * .02) for(let sx = sw * .6; sx < st.W - sw * .55; sx += st.W * .02)
       if(keep.every(p => sx + sw / 2 < p.r.x + p.r.w * .03 || sx - sw / 2 > p.r.x + p.r.w * .97 || sy < p.r.y + p.r.h * TOP[p.game] || sy - sh > p.r.b)) spot.push([sx, sy]);
@@ -290,6 +290,32 @@ export function meadow(host, letters, last = "pop", way = {}){
       const b = chain(M.at(.02, 0, -.14), M.ry(.40), M.at(0, 0, 0, .82)); T.mailbox((n, t, c, o) => on(n, chain(b, t), c, o), p.flag);
       T.envelope(on, M.at(.32, -.115, -.27), .30, .19, .018); for(let i = 0; i < 3; i++) on(m("box"), M.at(.265 + i * .040, -.095, -.282, .026, .026, .004), rgb("#5b7898"), { cast: false });
       who_(-.32, 0, -.20, .35);
+    },
+    wagons(p, B, on, s){
+      const q = .335 / 112, z = -.06, jog = st.calm ? 0 : Math.abs(Math.sin(st.t * 9)) * .004, way_ = st.calm ? 0 : Math.sin(st.t * .8) * .035, spin = -way_ / (15 * q);
+      for(const e of [-1, 1]) on(m("box"), M.at(0, -.022, z + e * .070, 1.06, .012, .012), IRON, { gloss: .7 }); for(let i = 0; i < 11; i++) on(m("box"), M.at((i - 5) * .100, -.010, z, .034, .016, .215), WOOD, { gloss: .04 });
+      /* the engine, and two wagons: one letter is on, and there is a place for the next */
+      const car = (x, turn = 0) => chain(M.at(x + way_, -.028 - jog, z), M.ry(turn), M.at(0, 0, 0, q)); loco(on, car(-.335, Math.PI), spin);
+      if(!st.calm) for(let i = 0; i < 4; i++){ const g = (st.t * .5 + i / 4) % 1; puff(-.425 + way_ + g * .10, -.33 - g * .24, z, .022 + g * .045, WHITE, .8 * (1 - g), 0); }
+      [[.02, "#ff9a5c"], [.345, "#7fc8ee"]].forEach(([x, c], i) => { const t = car(x); on(m("soft"), chain(t, M.at(0, -31, 0, 98, 12, 58)), rgb(c), { gloss: .5 }); on(m("box"), chain(t, M.at(0, -21, 0, 112, 6, 22)), DARK); for(const e of [-23, 23]) for(const a of [-28, 28]) wheel(on, t, a, 13, e, spin); });
+      for(const [d, b] of [[-.070, .5], [0, 0], [.070, .5]]) on(m("dot"), M.at(.345 + way_ + d, -.175 - (st.calm ? 0 : Math.abs(Math.sin(st.t * 3 + b)) * .028), z, .017), rgb("#ffd44d"), { glow: .7, gloss: .5, cast: false });
+      /* the signal, up when it may go */
+      on(T.m("pin"), M.at(.20, 0, .20, .016, .62, .016), WHITE, { gloss: .4 }); on(m("dot"), M.at(.20, -.635, .20, .026), RED, { gloss: .5 }); p.arm = (p.arm || 0) + ((p.q > .1 || !st.calm && st.t % 6 > 3 ? 1 : 0) - (p.arm || 0)) * Math.min(1, (st.dt || 0) * 7); { const t = chain(M.at(.20, -.56, .17), M.rz(-.62 * p.arm)); on(m("box"), chain(t, M.at(.105, 0, 0, .19, .052, .014)), RED, { gloss: .5 }); on(m("box"), chain(t, M.at(.150, 0, -.004, .030, .054, .014)), WHITE, { gloss: .5 }); }
+      who_(.02 + way_, -.128 - jog, z - .01, .30, { on: null });
+    },
+    book(p, B, on, s){
+      const C = [WHITE, mix(rgb("#8f74d8"), [1, 1, 1], .55), rgb("#8f74d8")]; for(let i = 0; i < 8; i++) for(let j = 0; j < 5; j++) on(T.m("tile"), M.at((i - 3.5) * .118, -.012, (j - 2) * .118 - .05, .1182, .014, .1182), C[i % 2 + j % 2], { gloss: .02, cast: false });
+      /* a book as big as he is, leaning back a little, and a page of it that goes over by itself */
+      const k = .98, t = chain(M.at(.13, -.245, .02), M.ry(.10), M.rx(.98)), O = { gloss: .12 }, PAGE = rgb("#fffaf0"), half = (e, a, y = 0) => chain(t, M.rz(a), M.at(e * .155 * k, y, 0));
+      on(m("soft"), M.at(.13, -.075, .15, .34, .16, .16), rgb("#c98f4e"), { gloss: .1 });
+      for(const e of [-1, 1]){ const h = half(e, e * .10, 0); on(m("box"), chain(h, M.at(0, .016, 0, .325 * k, .014, .44 * k)), RED, { gloss: .5 }); on(m("box"), chain(h, M.at(0, -.004, 0, .295 * k, .030, .405 * k)), PAGE, O); }
+      const L = half(-1, -.10), R = half(1, .10), ink = rgb("#5b4a38"), flat = (h, x, z, w, d, c, y = -.0205) => on(m("box"), chain(h, M.at(x * k, y, z * k, w * k, .004, d * k)), c, { cast: false, gloss: .05 });
+      /* way: 1 the picture faces up, -1 it is on the back of the page that goes over */
+      const scene = (h, w) => { flat(h, 0, .03, .24, .25, rgb("#8fd6f5"), -.0205 * w); flat(h, 0, -.055, .24, .08, rgb("#7cc06f"), -.0225 * w); on(m("dot"), chain(h, M.at(.02 * k * w, -.021 * w, .075 * k, .050 * k, .010, .050 * k)), rgb("#ffc93a"), { glow: .35, cast: false }); };
+      const lines = h => { for(const [z, a, b] of [[.095, .13, .07], [.025, .07, .13], [-.045, .10, .06]]){ flat(h, -.115 + a / 2, z, a, .026, ink); flat(h, .115 - b / 2, z, b, .026, ink); } };
+      scene(L, 1); lines(R);
+      const g = st.calm ? 0 : clamp((st.t % 6 - 3.6) / 1.2, 0, 1), e = g * g * (3 - 2 * g); if(g > 0 && g < 1){ const h = chain(t, M.rz(.10 - (Math.PI + .20) * e), M.at(.155 * k, -.026 * Math.cos(Math.PI * e), 0)); on(m("box"), chain(h, M.at(0, 0, 0, .292 * k, .034, .400 * k)), PAGE, { gloss: .1 }); if(e > .4) scene(h, -1); if(e < .6) lines(h); }
+      who_(-.33, 0, -.24, .36);
     },
     pop(p, B, on, s){
       on(m("disc"), M.at(0, -.010, 0, .455, 1, .375), rgb("#3fb4dc"), { kind: 4, gloss: .9, cast: false });
@@ -398,7 +424,7 @@ export function meadow(host, letters, last = "pop", way = {}){
   const LAND = {
     pop: () => [.02, .11, -.05], train: () => { const b = (st.calm ? -1.1 : -st.t * .52) + .80; return [Math.cos(b) * .405, -.155, Math.sin(b) * .405 * .92]; },
     wash: () => [.20, -.235, -.10], peek: () => [.03, -.03, -.38], party: () => [.17, -.01, -.47], plow: () => [.30, -.09, -.34],
-    picnic: () => [.15, -.20, .05], robot: () => [.38, -.01, -.36], mail: () => [.02, -.70, -.14],
+    picnic: () => [.15, -.20, .05], robot: () => [.38, -.01, -.36], mail: () => [.02, -.70, -.14], wagons: () => [.345, -.135, -.06], book: () => [.13, -.02, -.36],
     /* all the way down */
     slide: () => { const u = jump ? clamp((((performance.now() - jump.t0) / 1000 - CROUCH - AIR) / SHOW), 0, 1) : 0, [x, y] = CHUTE(u); return [x, y - .01, .08]; }
   };
@@ -413,6 +439,8 @@ export function meadow(host, letters, last = "pop", way = {}){
     robot(q){ drops(18, .10, -.60, -.10, q, .46, .30, .036, i => [rgb("#ffd44d"), rgb("#ff8f9f")][i % 2], 3); drops(8, .38, -.03, -.36, q, .20, .10, .036, WHITE, 0); },
     slide(q){ drops(14, CHUTE(q)[0], CHUTE(q)[1] - .05, .02, q, .20, .20, .032, i => PARTY[i % 5], 3); },
     mail(q, on){ for(let i = 0; i < 9; i++){ const a = i * 2.4, v = .6 + (i * 7 % 5) * .13; on(m("box"), chain(M.at(.02 + Math.cos(a) * q * .50 * v, -.62 - 4 * q * (1 - q * .85) * .34 * v, -.20 + Math.sin(a) * q * .30 * v), M.rz(Math.sin(q * 6 + i) * .5), M.at(0, 0, 0, .090, .058, .008)), i % 3 ? WHITE : PARTY[i % 5], { glow: .2, cast: false }); } },
+    wagons(q){ drops(12, .345, -.16, -.06, q, .30, .30, .044, [1, 1, 1], 0); drops(9, .345, -.18, -.06, q, .34, .46, .030, i => PARTY[i % 5], 3); },
+    book(q, on){ for(let i = 0; i < 8; i++){ const a = i * 2.4, v = .6 + (i * 7 % 5) * .13; on(m("box"), chain(M.at(.13 + Math.cos(a) * q * .50 * v, -.34 - 4 * q * (1 - q * .85) * .36 * v, -.16 + Math.sin(a) * q * .30 * v), M.rz(Math.sin(q * 6 + i) * .5), M.at(0, 0, 0, .080, .096, .005)), i % 3 ? WHITE : PARTY[i % 5], { glow: .2, cast: false }); } },
     peek(q){ drops(12, .02, -.02, -.40, q, .34, .10, .050, [1, .97, .88], 0); drops(9, .02, -.30, -.40, q, .42, .30, .042, [1, .86, .40], 3); },
     party(q, on){ for(let i = 0; i < 34; i++){ const a = i * 2.4, v = .5 + (i * 7 % 6) * .12; on(m("box"), chain(M.at(.05 + Math.cos(a) * q * .62 * v, -.62 - 4 * q * (1 - q * .85) * .42 * v, -.20 + Math.sin(a) * q * .34 * v), M.rx(q * 9 + i), M.rz(q * 7 + i), M.at(0, 0, 0, .034, .022, .006)), PARTY[i % 5], { glow: .3, cast: false }); } }
   };
