@@ -34,7 +34,7 @@ export function makeSlide(app){
 
   function lay(){
     const w = world.clientWidth, h = world.clientHeight, wide = w > h * 1.15; seen = w + "x" + h;
-    geo = wide ? { x0: w * .13, x1: w * .87, y0: h * .24, y1: h * .50, foot: h * .60, line: h * .915, w: Math.min(h * .30, w * .18), pet: Math.min(h * .25, w * .13), pic: { x: w * .34, y: h * .625, w: h * .25 } }
+    geo = wide ? { x0: w * .13, x1: w * .87, y0: h * .24, y1: h * .50, foot: h * .60, line: h * .915, w: Math.min(h * .30, w * .18), pet: Math.min(h * .25, w * .13), pic: { x: w * .86, y: h * .915, w: Math.min(h * .30, w * .16) } }      /* what it says: on the bench, after the word. It was squeezed in under the slide */
       : { x0: w * .16, x1: w * .84, y0: h * .365, y1: h * .535, foot: h * .64, line: h * .90, w: Math.min(w * .285, h * .17), pet: Math.min(w * .20, h * .13), pic: { x: w * .335, y: h * .725, w: Math.min(w * .32, h * .17) } };
     Object.assign(geo, { W: w, H: h, wide });
   }
@@ -134,7 +134,7 @@ export function makeSlide(app){
       for(let i = 0; i < 3; i++) st.put(T.m("soft"), M.at(cx, top + hb * .16, zb + deep * (.24 + i * .34), wb, hb * .30, deep * .31), mix(W1, [1, .9, .7], i * .12), { gloss: .15 }); for(const e of [-.40, .40]) st.put(T.m("soft"), M.at(cx + e * wb, G.y - hb * .36, zb + deep * .6, hb * .5, hb * .72, deep * .8), mix(W1, [0, 0, 0], .22), { gloss: .1 }); st.touch(cx, G.y - 3, zb + deep * .5, wb * .5, .30, .22);
       for(const e of letters) G.who(e, { z: zb, on: top });
       for(const e of world.querySelectorAll(".cand.away")) if(!letters.includes(e)) G.who(e, { z: zb, on: top });
-      for(const e of world.querySelectorAll(".shown")) G.pic(e);
+      for(const e of world.querySelectorAll(".shown")) G.pic(e, geo.wide ? { z: zb, on: top } : {});
     } };
   }
 

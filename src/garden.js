@@ -119,11 +119,13 @@ export function garden(seed = 1, { edge = .165, trees = [], blooms = 26, tufts =
     },
     /* A picture on the page (art.js), standing where it is, on its own lowest point: most of them have empty paper under
        them, and hung over the grass by that much. z: how far back it is, if it isn't on the ground. held: something has
-       hold of it (1), or has just let go (less), and it stands on that */
-    pic(el, { z = null, air = false, held = false, a = 1 } = {}){
+       hold of it (1), or has just let go (less), and it stands on that. on: how high up it stands, if that isn't the ground */
+    pic(el, { z = null, air = false, held = false, on = null, a = 1 } = {}){
       const p = el.querySelector(".pic") || el, q = st.rect(p); if(q.w < 3) return; const im = p.querySelector("svg"), d = im ? st.drawing("w-" + (el.word || im.innerHTML), im.innerHTML, "-30 -24 160 140") : st.emoji(p.textContent), size = parseFloat(getComputedStyle(p).fontSize), big = q.w / (p.offsetWidth || q.w), w = size * big;
-      const foot = el.offsetTop + el.offsetHeight, low = el.offsetTop + (p === el ? 0 : p.offsetTop) + p.offsetHeight / 2 + ((d.low || 124) - 74) / 100 * size, at = G.air(el, z == null ? G.at(0, Math.min(foot, low))[1] : z, q.b);
-      st.picture(d, st.wx(q.cx, at), st.wy(q.cy + (held * Math.max(0, foot - low) * big), at), at, w / 100 * st.k(at), true, a, held ? "sign" : air); if(z == null && !air) st.touch(st.wx(q.cx, at), G.y - 2, at, w * .40 * st.k(at), .42 * clamp(1 - (foot - q.b) / (w * .8), 0, 1), .5);
+      const foot = el.offsetTop + el.offsetHeight, low = el.offsetTop + (p === el ? 0 : p.offsetTop) + p.offsetHeight / 2 + ((d.low || 124) - 74) / 100 * size, left = el.fly - performance.now(); let at = G.air(el, z == null ? G.at(0, Math.min(foot, low))[1] : z, q.b);
+      /* thrown to somebody who is nearer: it comes nearer as it goes. It was there at once, and its shadow leapt across the cloth */
+      if(!(left > 0)) el.from = at; else if(at < el.from){ const t = clamp((1 - left / el.long) / .45, 0, 1); at += (el.from - at) * (1 - t * t * (3 - 2 * t)); }
+      st.picture(d, st.wx(q.cx, at), st.wy(q.cy + ((on == null ? +held : 1) * Math.max(0, foot - low) * big), at), at, w / 100 * st.k(at), true, a, held ? "sign" : air); if((z == null || on != null) && !air) st.touch(st.wx(q.cx, at), on == null ? G.y - 2 : on, at, w * .40 * st.k(at), .42 * clamp(1 - (foot - q.b) / (w * .8), 0, 1), .5);
     },
     /* one with eyes */
     who(el, { on = G.y - 3, front, ...o } = {}){
