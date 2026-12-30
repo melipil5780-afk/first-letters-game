@@ -103,7 +103,15 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
       hsl(var(--h) 62% 68% / .72) 100%)}
 /* the one she asked for comes to meet him, and stays while she says who it is */
 .found{position:absolute;z-index:6;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(20,60,90,.35))}
-.found .friend{width:100%;height:100%;overflow:visible}
+.found .friend{position:relative;width:100%;height:100%;overflow:visible;pointer-events:none}
+/* the bubble it came in, blown up. He pops it */
+.giant{position:absolute;border:0;padding:0;border-radius:50%;pointer-events:auto;cursor:pointer;--h:200;will-change:transform;
+  background:
+    radial-gradient(circle at 28% 22%,rgba(255,255,255,1) 0%,rgba(255,255,255,.5) 9%,rgba(255,255,255,0) 26%),
+    radial-gradient(circle at 76% 80%,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 20%),
+    radial-gradient(circle at 50% 50%,hsl(var(--h) 85% 95% / .72) 0%,hsl(var(--h) 72% 84% / .62) 68%,hsl(var(--h) 62% 66% / .85) 100%);
+  box-shadow:inset 0 0 30px rgba(255,255,255,.8)}
+.giant.gone{animation:burst .2s ease-out forwards;pointer-events:none}
 .found .pic{position:absolute;right:-34%;bottom:2%;animation:popin .4s cubic-bezier(.3,1.7,.5,1)}
 /* the whole screen when the row is full */
 .drop.confetti{background:none;border-radius:3px;animation:rise 1.5s cubic-bezier(.25,.6,.4,1) forwards;

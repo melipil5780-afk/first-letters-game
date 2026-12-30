@@ -7,12 +7,14 @@
  * hearing them attached to something he just did, hundreds of times, not by
  * being tested six times and shown a score.
  *
- * Every so often she asks for one. Finding it is worth a small firework. Another
- * letter wobbles, says its own name and stays where it is, and she asks again: only
- * the right one pops. (They all popped until 23 December 2026, so a boy who tapped
- * everything got just as much for it as one who listened.) There is no round, no turn to lose, no jar
- * of six to fill before he is allowed to stop, and nothing on the screen ever
- * tells him he was wrong.
+ * Every so often she asks for one. Another letter wobbles, says its own name and stays
+ * where it is, and she asks again. (They all popped until 23 December 2026, so a boy who
+ * tapped everything got just as much for it as one who listened.) The right one blows up
+ * as big as the screen has room for, with the letter alive inside, and it is his to pop.
+ * That lets the letter out, and she tells him about it. When six are in the row they all
+ * come up again, and he lets every one of them go. Nobody waits for him for long: what he
+ * leaves alone goes on by itself. No turn to lose, and nothing on the screen ever tells
+ * him he was wrong.
  *
  * Borrowed on purpose:
  *   Sago Mini      every tap does something, including on empty water
@@ -35,6 +37,7 @@ const HUES = [48, 8, 152, 272, 199, 27, 330];
 
 const MAX_BUBBLES = 13;
 const SPAWN_MS    = 620;      /* a new bubble about twice a second */
+const FEW         = 7;        /* fewer letters than this in the water, and more come up */
 const PLAIN_SHARE = 0.15;     /* clear on purpose. More turn out clear once there are enough letters up */
 const ROW         = 6;        /* caught letters before the whole screen celebrates */
 const ASK_AFTER   = 400;      /* quiet between finding one and the next question */
@@ -47,10 +50,12 @@ export function makePop(app){
   let items = [], target = null, last = null, caught = 0;
   let bySound = false, group = [];     /* asked by its sound? and the letters he chooses between */
   let fish = null, deep = null;        /* deep: the same bubbles drawn in 3D, unless that is switched off */
-  let raf = 0, prev = 0, sinceSpawn = 0;
+  let raf = 0, prev = 0, sinceSpawn = 0, lull = 1;
   const q = makeAsk(app, V.mayStop);              /* what counts as an answer: ask.js */
   let askT = 0, live = false, unanswered = 0, life = 0;
   let telling = false;                 /* he has just found one, and she is telling him about it */
+  let giant = null, room = null;       /* the big one with the letter in it, and the place the others leave free for it */
+  let out = null, still = false, taught = false;      /* out: they are all up, at the end of a round (allOut). taught: she has said "Pop!" */
   const parked = () => app.state.still || app.reduced;
 
   /* ---------- the catch row: a keepsake, not a score ---------- */
@@ -68,16 +73,6 @@ export function makePop(app){
     caught++;
     if(s){ s.textContent = ch; s.className = "slot full"; }
   }
-  function celebrate(){
-    shower();
-    S.sparkle();
-    [...row.children].forEach((s, i) => setTimeout(() => {
-      s.classList.add("pop-off");
-      setTimeout(() => { s.textContent = ""; s.className = "slot"; }, 260);
-    }, i * 70));
-    return V.wait(app.reduced ? 500 : 1500);
-  }
-
   /* ---------- the field ---------- */
 
   const edge = (W, r) => Math.min(r + 6, W * 0.18);
@@ -186,7 +181,7 @@ export function makePop(app){
   function friends(){
     const all = field.querySelectorAll(".found"); if(!all.length) return [];
     const o = field.getBoundingClientRect(), at = e => { const r = e.getBoundingClientRect(), x = r.left - o.left - field.clientLeft, y = r.top - o.top - field.clientTop; return { x, y, w: r.width, h: r.height, cx: x + r.width / 2, cy: y + r.height / 2 }; };
-    return [...all].map(e => { const p = e.querySelector(".pic"), v = p && p.querySelector("svg"); return { svg: e.querySelector(".friend"), r: at(e.querySelector(".friend")), pic: p && { ...at(p), text: p.textContent, svg: v && v.innerHTML } }; });
+    return [...all].map(e => { const p = e.querySelector(".pic"), v = p && p.querySelector("svg"); return { svg: e.querySelector(".friend"), r: at(e.querySelector(".friend")), bub: giant && giant.el.parentNode === e ? { ...at(giant.el), hue: giant.hue, wob: giant.wob } : null, pic: p && { ...at(p), text: p.textContent, svg: v && v.innerHTML } }; });
   }
   function paint(dt){
     if(!deep) return;
@@ -208,7 +203,10 @@ export function makePop(app){
     if(deep) field.classList.add("deep");
   }
 
-  function make(ch, atRest){
+  function fit(b, r){
+    b.r = r; b.el.style.width = b.el.style.height = (r * 2) + "px"; b.el.style.fontSize = (r * 0.95) + "px";
+  }
+  function make(ch, atRest, home = null){
     const W = field.clientWidth, H = field.clientHeight;
     if(W < 10 || H < 10) return null;
     /* Size.
@@ -221,7 +219,7 @@ export function makePop(app){
      * three-year-old to hit (never under about 64px across).
      */
     const base = Math.min(W, H);
-    const r = Math.max(32, base * (0.085 + Math.random() * 0.075));
+    const r = home ? home.r : Math.max(32, base * (0.085 + Math.random() * 0.075));
     const el = document.createElement("button"), hue = HUES[Math.floor(Math.random() * HUES.length)];
     el.type = "button";
     el.className = ch ? "bub" : "bub plain";
@@ -230,21 +228,20 @@ export function makePop(app){
     el.style.setProperty("--h", hue);
     if(ch){
       el.textContent = ch;
-      el.style.fontSize = (r * 0.95) + "px";
       el.setAttribute("aria-label", "Letter " + ch);
     } else {
       el.setAttribute("aria-label", "Bubble");
     }
-    el.style.width = el.style.height = (r * 2) + "px";
+    fit({ el }, r);
 
     const span = H + r * 2;
-    const y0 = atRest ? r + Math.random() * Math.max(1, H - r * 2) : H + r * 1.1;
+    const y0 = home ? (parked() ? home.y : H + r * 1.1) : atRest ? r + Math.random() * Math.max(1, H - r * 2) : H + r * 1.1;
     const ph0 = Math.random() * 6.283;
-    const sway0 = 11 + Math.random() * 16;
+    const sway0 = home ? 5 : 11 + Math.random() * 16;
     const dx0 = Math.sin(ph0) * sway0;
     const b = {
-      el, ch, r, hue,
-      bx: freeX(W, r, y0, dx0),
+      el, ch, r, hue, home,
+      bx: home ? (parked() ? home.x : home.from) : freeX(W, r, y0, dx0),
       y:  y0,
       /* Speed.
        *
@@ -305,19 +302,41 @@ export function makePop(app){
       b.ch = null;
       b.el.classList.add("fading");
       b.el.setAttribute("aria-label", "Bubble");
-      setTimeout(() => { b.el.textContent = ""; b.el.classList.replace("fading", "plain"); }, 300);
+      setTimeout(() => { if(b.ch) return; b.el.textContent = ""; b.el.classList.replace("fading", "plain"); }, 300);
     }
     if(parked()) settle();
+  }
+
+  /* And every letter he is to choose between is there to be touched. If she asks for one and it
+     is the only letter in sight, whatever he touches is right, and that would count as knowing it.
+     One that is missing appears on an empty bubble. */
+  const near = b => parked() || inReach(b) && b.y < field.clientHeight + b.r * .2;      /* in full view by the time she says it */
+  function deal(){
+    for(const c of [target, ...group.filter(x => x !== target)]){
+      if(items.some(b => (b.ch || b.soon) === c && near(b))) continue;
+      const free = items.filter(b => !b.ch && !b.soon && near(b)), b = free.find(b => b.el.classList.contains("plain")) || free[0];
+      if(b) write(b, c); else make(c, parked());
+    }
+    if(parked()) settle();
+  }
+  function write(b, c){
+    const me = life; b.soon = c;
+    setTimeout(() => {
+      b.soon = null; if(me !== life || b.dead || !items.includes(b) || b.ch) return;
+      b.ch = c; b.el.textContent = c; b.el.className = "bub fading"; b.el.setAttribute("aria-label", "Letter " + c);
+      void b.el.offsetWidth; b.el.classList.remove("fading"); if(parked()) paint(0);
+    }, b.el.classList.contains("plain") || parked() ? 0 : 320);        /* its old letter is still going */
   }
 
   /* Can he still get to it? One about to float off the top does not count.
      (Parked ones never leave.) */
   const inReach = b => parked() || b.y > field.clientHeight * .3;
-  const targetUp = () => items.some(b => b.ch === target && inReach(b));
+  const targetUp = () => items.some(b => (b.ch || b.soon) === target && inReach(b));
 
   /* Which letter goes on the next bubble. */
   function nextLetter(){
     if(live && !targetUp()) return target;
+    if(live){ const none = group.find(c => !items.some(b => (b.ch || b.soon) === c && inReach(b))); if(none) return none; }
     if(Math.random() < PLAIN_SHARE) return null;
 
     /* Spread the letters out. The screen kept showing three B's at once, which
@@ -366,6 +385,7 @@ export function makePop(app){
       const a = items[i];
       for(let j = i + 1; j < items.length; j++){
         const b = items[j];
+        if(out && !a.home !== !b.home) continue;
         const dx = (b.bx + b.dx) - (a.bx + a.dx), dy = b.y - a.y;
         const want = a.r + b.r + KEEP_APART;
         let d = Math.hypot(dx, dy);
@@ -376,6 +396,11 @@ export function makePop(app){
         a.bx -= ux * push; a.y -= uy * push;
         b.bx += ux * push; b.y += uy * push;
       }
+    }
+    /* everybody makes way for the big one: nothing else is to be read while she talks about it */
+    if(room) for(const b of items){
+      const dx = b.bx + b.dx - room.x, dy = b.y - room.y, d = Math.max(.01, Math.hypot(dx, dy)), want = room.r + b.r + 2;
+      if(d < want){ b.bx += dx / d * (want - d) * .22; b.y += dy / d * (want - d) * .22; }
     }
     /* and nobody gets shoved off the side — again, where it is drawn */
     const W = field.clientWidth;
@@ -427,10 +452,15 @@ export function makePop(app){
     const dt = Math.min(0.05, (ts - prev) / 1000); prev = ts;
 
     {
-      sinceSpawn += dt * 1000;
-      if(sinceSpawn >= SPAWN_MS){ sinceSpawn = 0; spawn(); }
+      lull += ((room ? .45 : 1) - lull) * Math.min(1, dt * 4);        /* the water nearly stands still round the big one, or they would all pile up under it */
+      /* a big one leaves the water rather empty, and two letters to choose from are a guess: they come up quicker till there are enough */
+      sinceSpawn += dt * 1000 * (items.filter(b => b.ch).length < FEW ? 2.2 : 1);
+      if(sinceSpawn >= SPAWN_MS && !out){ sinceSpawn = 0; spawn(); }
+      const H0 = field.clientHeight;
+      if(room) room.r += (room.to - room.r) * Math.min(1, dt * 7);
       for(const b of items){
-        b.y  -= b.vy * dt;
+        if(b.home){ const k = Math.min(1, dt * 4.5); b.y += (b.home.y - b.y) * k; b.bx += (b.home.x - b.bx) * k; }
+        else b.y -= out ? H0 * dt * 1.5 : b.vy * dt * lull;                      /* the empty ones make way */
         b.ph += dt * b.sp;
         b.dx  = Math.sin(b.ph) * b.sway;
         if(b.y < -b.r * 1.6){ b.el.remove(); b.dead = true; }
@@ -442,6 +472,7 @@ export function makePop(app){
     separate();
     for(const b of items) springStep(b, dt);
     for(const b of items) place(b);
+    if(giant){ giant.ph += dt; springStep(giant, dt); swell(); }
     paint(dt);
     raf = requestAnimationFrame(tick);
   }
@@ -485,47 +516,150 @@ export function makePop(app){
     else if(!parked()) deep.burst(b, big);
     jostle(b, big);
     setTimeout(() => b.el.remove(), 240);
+    if(b === giant){ giant = null; if(parked()) paint(0); return; }
     items = items.filter(x => x !== b);
     if(parked()) paint(0);
+    refill();
+  }
+  /* where nothing rises, a new one takes its place */
+  function refill(){
     const me = life;
-    if(parked()) setTimeout(() => { if(me === life && items.length < 9){ make(nextLetter(), true); settle(); } }, 260);
+    if(parked() && !out) setTimeout(() => { if(me === life && !out && items.length < 9){ make(nextLetter(), true); settle(); } }, 260);
   }
 
-  /* the found letter swells out of the burst and sails down to the row */
-  /* The one he found comes to meet him, and stays while she talks about it: it hops as she
-     says its name and turns into its picture on the word. Then it drops into the row. (It
-     used to fade in under a second, and she said "A, apple" to an empty sea.) */
+  /* ---------- the big one ----------
+   *
+   * He found it! Its bubble doesn't pop: it blows up, as big as there is room for, and brings
+   * the letter to him alive. She says its name and its sound: "B, b". And then it is his turn:
+   * the biggest pop there is lets the letter out, and there is its picture: "ball!" One who
+   * knows what is coming can say it first. Then it drops into the row.
+   *
+   * Until 29 December 2026 it popped at once and he looked on for four or five seconds while
+   * she told him, six times a round, and nothing he touched meant anything.
+   *
+   * It is never a lock. If he only looks at it, it wobbles, the first time she says "Pop!", and
+   * then it goes by itself. */
+  const NOTICE = 1100, ALONE = 2700;         /* after its name and its sound: it wobbles, it opens by itself */
+  const MIDDLE = 75 / 130;                   /* of a letter with its eyes and its feet on: art.js */
+  const TWICE = 320;                         /* a double tap is one tap, or he would never see it */
   function meet(ch, b){
-    const me = life, W = field.clientWidth, H = field.clientHeight, w = Math.min(W * .46, H * .42, 250), h = w * 1.3, x = W / 2, y = H * .42;
+    const me = life, W = field.clientWidth, H = field.clientHeight, R = Math.min(W * .37, H * .41, 230), w = R * 1.42, h = w * 1.3, up = h * MIDDLE, x = W / 2, y = Math.max(R + 8, Math.min(H * .43, H - R - 8));
     const suit = suitFor(ch), el = document.createElement("div");
     el.className = "found";
-    el.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px;font-size:${w * .62}px`;
-    el.innerHTML = friend(ch, b.hue, suit);
+    el.style.cssText = `left:calc(50% - ${w / 2}px);top:${y - up}px;width:${w}px;height:${h}px;font-size:${w * .56}px;transform-origin:50% ${up}px`;
+    el.innerHTML = `<button type="button" class="giant" aria-label="Pop it" style="--h:${b.hue};left:${w / 2 - R}px;top:${up - R}px;width:${R * 2}px;height:${R * 2}px"></button>` + friend(ch, b.hue, suit);
     field.appendChild(el);
-    const f = el.firstChild;
+    const f = el.querySelector(".friend"), g = giant = { el: el.querySelector(".giant"), r: R, hue: b.hue, wob: b.wob, ph: 0, sq: 0, sqv: 0 }, born = performance.now();
+    room = { x, y, r: parked() ? R : b.r, to: R };
+    let freed = null; const free = new Promise(r => { freed = r; });
+    const open = () => {
+      if(giant !== g) return;
+      const r = g.el.getBoundingClientRect(), o = field.getBoundingClientRect();
+      g.x = g.bx = r.left - o.left + r.width / 2; g.dx = 0; g.y = r.top - o.top + r.height / 2; g.sx = g.sy = 1;
+      if(room) room.to = R * 1.16;                     /* and its picture has to fit in as well */
+      burst(g, true); jiggle(f, app.reduced); freed();
+    };
+    g.el.addEventListener("pointerdown", e => {
+      e.preventDefault(); awake();
+      if(performance.now() - born < TWICE) return;
+      if(fish) fish.look(x, y);
+      open();
+    });
     if(!app.reduced) el.animate([
-      { transform: `translate(${b.bx + b.dx - x}px,${b.y - y}px) scale(${Math.min(1, b.r * 1.2 / w)})` },
-      { transform: "scale(1.1)", offset: .7 }, { transform: "none" }
+      { transform: `translate(${b.bx + b.dx - x}px,${b.y - y}px) scale(${b.r / R})` },
+      { transform: "scale(1.06)", offset: .7 }, { transform: "none" }
     ], { duration: 620, easing: "cubic-bezier(.2,.8,.3,1)" });
+    if(parked()) settle();
     let gone = null;
     return {
       name(){ jiggle(f, app.reduced); },
+      /* resolves when he has popped it, or it could not wait any longer */
+      opened(){
+        (async () => {
+          let since = performance.now(), nudged = 0;
+          while(me === life && giant === g){
+            V.keep(200);                      /* what else he touches only wobbles: she isn't finished */
+            const t = performance.now();
+            if(still || document.hidden) since = t;
+            else if(t - since > ALONE) open();
+            else if(t - since > NOTICE * (nudged + 1) && nudged < 2){ nudged++; if(!app.reduced) g.sq = -.55; if(!taught){ taught = true; V.say(V.has("react-pop")); } }
+            await V.wait(50);
+          }
+          freed();
+        })();
+        return free;
+      },
       silly: joke => play(f, joke, app.reduced),
-      word(){ if(suit) f.classList.add("dressed"); else el.insertAdjacentHTML("beforeend", picture(wordFor(ch))); },
+      word(){ if(suit) f.classList.add("dressed"); else el.insertAdjacentHTML("beforeend", picture(wordFor(ch))); if(parked()) paint(0); },
       /* into the row. Resolves when it has landed */
       away(){
         return gone || (gone = (async () => {
-          const s = row.children[Math.min(caught, ROW - 1)];
+          const s = row.children[Math.min(caught, ROW - 1)]; if(me === life) room = null; el.style.transformOrigin = "";
           if(!app.reduced && el.isConnected && s){
             const a = el.getBoundingClientRect(), z = s.getBoundingClientRect();
             await el.animate([{ transform: "none" }, { transform: `translate(${z.x + z.width / 2 - a.x - a.width / 2}px,${z.y + z.height / 2 - a.y - a.height / 2}px) scale(${z.width / a.width})` }],
               { duration: 380, easing: "cubic-bezier(.5,0,.8,.5)", fill: "forwards" }).finished.catch(() => {});
           }
           el.remove();
-          if(me === life){ addToRow(ch); S.drop(); }
+          if(me === life){ addToRow(ch); S.drop(); if(parked()) paint(0); }
         })());
       }
     };
+  }
+  /* it breathes, and it shakes when it wants to be popped */
+  function swell(){
+    const w = Math.sin(giant.ph * 2.6 + giant.wob) * .018;
+    giant.el.style.transform = `scale(${(1 + .2 * giant.sq + w).toFixed(4)},${(1 - .16 * giant.sq - w).toFixed(4)})`;
+  }
+
+  /* ---------- six in the row ----------
+   *
+   * They all come up again, big, and there is nothing else in the water to read. Every one he
+   * pops lets a letter out, and it swims off as she says who it was. They go in turn, so he can
+   * pop all six in two seconds and still hear six names. If he only looks, they go by themselves. */
+  function spots(){
+    const W = field.clientWidth, H = field.clientHeight; let best = null;
+    for(const cols of [2, 3, 6]){ const rows = ROW / cols, r = Math.min(W / cols, H * .92 / rows) / 2 * .84; if(!best || r > best.r + 1) best = { cols, rows, r }; }
+    const { cols, rows } = best, r = Math.min(best.r, 96), dx = Math.min(W / cols, r * 2.7), dy = Math.min(H * .92 / rows, r * 2.7);
+    return Array.from({ length: ROW }, (_, i) => ({ i, r, x: W / 2 + (i % cols - (cols - 1) / 2) * dx, y: H * .47 + (Math.floor(i / cols) - (rows - 1) / 2) * dy + (i % 2 ? r * .12 : -r * .12) }));
+  }
+  async function allOut(){
+    const me = life, here = () => me === life, tells = V.makeLine(), o = field.getBoundingClientRect(), at = spots();
+    let left = [], since = performance.now(), alone = false;
+    out = { pop(b, his = true){
+      if(!left.includes(b)) return;
+      left = left.filter(x => x !== b); alone = !his;
+      const one = swimmer(b); burst(b, false);
+      tells.add(async () => { await V.done(); if(!here()) return; one.name(); await V.say(V.letterClip(b.ch)); one.off(); });
+    } };
+    field.dataset.now = "out"; group = [];
+    if(parked()) for(const b of items) b.el.remove(), items = []; else clearOthers();
+    S.sparkle();
+    for(const [i, s] of [...row.children].entries()){
+      const ch = s.textContent, z = s.getBoundingClientRect();
+      s.classList.add("pop-off"); setTimeout(() => { s.textContent = ""; s.className = "slot"; }, 260);
+      const b = make(ch, true, { ...at[i], from: z.x + z.width / 2 - o.x }); if(b) left.push(b);
+      S.plop(i % 4); if(!app.reduced) await V.wait(80); if(!here()) return;
+    }
+    if(parked()) settle();
+    if(!alone && !tells.busy()) V.next(here, V.has("react-pop"));
+    while(here() && (left.length || tells.busy())){
+      await V.wait(60);
+      if(still || document.hidden || V.talking() || tells.busy()) since = performance.now();
+      else if(performance.now() - since > (alone ? 350 : 2200)) out.pop(left[0], false);
+    }
+    if(!here()) return;
+    shower(); S.sparkle();
+    await V.wait(app.reduced ? 500 : 1000);
+  }
+  /* let out: it is itself again, waits to hear its name, and up it goes */
+  function swimmer(b){
+    const w = b.r * 1.5, h = w * 1.3, el = document.createElement("div"); el.className = "found";
+    el.style.cssText = `left:${b.bx + b.dx - w / 2}px;top:${b.y - h / 2}px;width:${w}px;height:${h}px`; el.innerHTML = friend(b.ch, b.hue); field.appendChild(el);
+    if(!app.reduced) el.animate([{ transform: "scale(.55)" }, { transform: "scale(1.12)", offset: .6 }, { transform: "none" }], { duration: 300, easing: "ease-out" });
+    return { name(){ jiggle(el.firstChild, app.reduced); },
+      off(){ const go = () => { el.remove(); if(parked()) paint(0); }; if(app.reduced) return go();
+        el.animate([{ transform: "none" }, { transform: "translateY(12%)", offset: .2, easing: "cubic-bezier(.5,0,.9,.6)" }, { transform: `translateY(${-(b.y + h)}px)` }], { duration: 760, fill: "forwards" }).finished.catch(() => {}).then(go); } };
   }
 
   function shower(){
@@ -558,7 +692,8 @@ export function makePop(app){
     /* A plain bubble is simply a lovely thing to pop — and now she answers it.
        This is the touch that used to get nothing at all, which is most of why
        the game felt dead between questions. */
-    if(!b.ch){ burst(b, false); if(!live) V.reactIfQuiet("pop"); return; }      /* while she is asking it only pops: no word that sounds like an answer */
+    if(out && b.home) return out.pop(b);
+    if(!b.ch){ burst(b, false); if(!live && !telling) V.reactIfQuiet("pop"); return; }      /* while she is asking it only pops: no word that sounds like an answer */
 
     const how = live ? q.tap(b.ch) : "idle";
     /* she is in the middle of saying something about a letter: it wobbles, and she finishes */
@@ -582,27 +717,26 @@ export function makePop(app){
     last = target;
     app.save();
 
-    burst(b, true);
-    S.sparkle();
-    const it = meet(b.ch, b), joke = funny(q.how);
+    items = items.filter(x => x !== b); b.el.remove(); jostle(b, true); refill();
+    S.sparkle(); S.puff(1); if(fish) fish.pleased();
+    const me = life, here = () => me === life, it = meet(b.ch, b), joke = funny(q.how), word = app.state.sayWord ? V.wordClip(wordFor(b.ch)) : null;
+    const tail = [word && it.word, word, V.cheer(app.state.praise, q.how, q.need())];
     asked.show(null);
     choose();
-    /* The next question waits until she has finished. It used to come a second
-       and a half after the pop whatever she was saying, and "You found it!
-       Apple" takes three, so nearly every time she was cut off before the
-       word. */
     clearTimeout(askT);
-    const me = life;
-    Promise.all([
-      V.found(b.ch, L.tellSound(app.state), V.cheer(app.state.praise, q.how, q.need()), app.state.sayWord ? V.wordClip(wordFor(b.ch)) : null, it.name, it.word),
-      V.wait(app.reduced ? 0 : 1300)
-    ]).then(async () => {
-      if(me !== life) return;
-      if(joke && !live){ await it.silly(joke); if(me !== life) return; }
-      if(caught + 1 >= ROW){ await V.wait(250); await it.away(); if(me === life) await celebrate(); if(me === life) app.roundOver("pop"); return; }
+    /* The next question waits until she has finished. It used to come a second
+       and a half after the pop whatever she was saying, so nearly every time she was
+       cut off before the word. */
+    (async () => {
+      /* its name and its sound stay together: that is what teaches him the sound. The pop is for the word */
+      await V.say(it.name, ...V.called(b.ch, L.tellSound(app.state)));
+      await it.opened(); if(!here()) return;
+      await Promise.all([V.say(...tail), V.wait(app.reduced ? 0 : 700)]); if(!here()) return;
+      if(joke && !live){ await it.silly(joke); if(!here()) return; }
+      if(caught + 1 >= ROW){ await V.wait(250); await it.away(); if(here()) await allOut(); if(here()) app.roundOver("pop"); return; }
       setTimeout(it.away, 250);
       telling = false; soon(ASK_AFTER);
-    });
+    })();
   }
 
   function glow(){
@@ -627,7 +761,7 @@ export function makePop(app){
     if(V.talking()){ V.keep(); return soon(350); }
     if(!live){
       live = true; q.start(target, bySound, true, group.length);
-      clearOthers();
+      clearOthers(); deal(); field.dataset.of = group.length;
     } else if(unanswered > 1) glow();      /* she has asked twice and he has had a good while */
     if(!targetUp()){
       /* parked, nothing rises: a bubble made below the edge would stay there */
@@ -659,7 +793,7 @@ export function makePop(app){
     S.tick(3);
     /* Not every time: water he is idly patting should not become a conversation.
        Often enough that the screen is never silent for long. */
-    if(!live && Math.random() < 0.3) V.reactIfQuiet("water");
+    if(!live && !telling && Math.random() < 0.3) V.reactIfQuiet("water");
     setTimeout(() => w.remove(), 620);
   });
 
@@ -671,7 +805,10 @@ export function makePop(app){
 
   /* turned round: parked bubbles have nobody else to bring them back on screen */
   window.addEventListener("resize", () => {
-    if(app.current !== "pop" || !parked()) return;
+    if(app.current !== "pop") return;
+    if(out){ const at = spots(); for(const b of items) if(b.home){ Object.assign(b.home, at[b.home.i]); fit(b, b.home.r); } }
+    if(room) room.x = field.clientWidth / 2;
+    if(!parked()) return;
     const H = field.clientHeight;
     for(const b of items) b.y = Math.min(b.y, Math.max(b.r, H - b.r));
     settle();
@@ -680,8 +817,8 @@ export function makePop(app){
   return {
     enter(){
       stop(); life++; unanswered = 0; telling = false; q.stop(); sinceSpawn = 0;
-      deep = null; field.classList.remove("deep");
-      caught = 0; last = null; live = false;
+      deep = null; field.classList.remove("deep"); field.dataset.now = "";
+      caught = 0; last = null; live = false; giant = room = out = null; still = taught = false; lull = 1;
       items = []; field.innerHTML = "";
       fish = makeFish(field, () => items);
       if(app.state.still || app.reduced) fish.stepStill();
@@ -699,12 +836,12 @@ export function makePop(app){
     /* paused: nothing rises, nothing is asked, nothing is lost */
     /* paused: stop() kills the frame loop, so tick's own resting path never
        gets a chance to run. Settle here instead. */
-    freeze(){ stop(); clearTimeout(askT); settle(); },
-    thaw(){ if(!raf && !app.state.still && !app.reduced) raf = requestAnimationFrame(tick);
+    freeze(){ still = true; stop(); clearTimeout(askT); settle(); },
+    thaw(){ still = false; if(!raf && !app.state.still && !app.reduced) raf = requestAnimationFrame(tick);
             unanswered = 0; if(!telling) soon(ASK_AFTER); },
     leave(){
       stop(); life++; clearTimeout(askT);
-      live = false; items = []; field.innerHTML = ""; fish = null; deep = null; field.classList.remove("deep");
+      live = false; items = []; giant = room = out = null; field.innerHTML = ""; fish = null; deep = null; field.classList.remove("deep");
     },
     replay(){ this.enter(); }
   };

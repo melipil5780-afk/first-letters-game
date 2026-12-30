@@ -590,13 +590,17 @@ async function start(){
 
   function meetings(list, dt, calm){
     const c = cam(), see = { F, cx: c[0], cy: c[1], px }, clock = { t, dt, calm, touched: null };
-    for(const { svg, r, pic } of list){
-      if(r.w < 4) continue; const all = [who.pose(svg, r, r.x, r.y, 1, 0, clock, { free: 1, gaze: [0, .1] })];
+    for(const { svg, r, pic, bub } of list){
+      if(r.w < 4) continue;
+      if(bub){ use(P.bubble); bubble({ x: bub.cx, y: bub.cy, r: bub.h / 2, sx: bub.w / bub.h, sy: 1, hue: bub.hue, wob: bub.wob, ink: 0 }); }      /* the big one it came in (pop.js) */
+      const all = [who.pose(svg, r, r.x, r.y, 1, 0, clock, { free: 1, gaze: [0, .1] })];
       if(pic && pic.w > 4) all.push(who.pictured(pic.svg ? who.drawing("w" + pic.svg.length, pic.svg, "-30 -24 160 140") : who.emoji(pic.text), pic.cx, pic.cy, 0, pic.w / 100));
       use(who.P); who.ready(who.P); const f = (n, ...v) => who.P.u[n] && gl["uniform" + v.length + "f"](who.P.u[n], ...v);
       f("uCast", 0); f("uSun", -.42, -.76, -.50); f("uSunC", 1.0, 1.0, .94); f("uSkyC", .58, .70, .78); f("uGndC", .34, .46, .48); f("uFog", 1, 1, 1, 0); f("uFogAt", 0, 0); f("uSoft", 0);
       gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, noShadow); gl.uniform1i(who.P.u.uShadow, 8); gl.uniformMatrix4fv(who.P.u.uShade, false, noShade);
       for(const one of all) if(one) who.draw(one, f, false, see);
+      /* and the shine on the glass goes in front of it */
+      if(bub){ use(P.bubble); f1("uMini", 1); f1("uOnly", 0); f1("uA", .5); f1("uSeed", bub.wob); at(bub.cx, bub.cy, bub.w * .56, bub.h * .56); }
     }
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, glyph("")); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, scene);
   }
@@ -611,7 +615,7 @@ async function start(){
     if(queue.length) glyph(queue.pop());
 
     for(const b of items){                                     /* a letter fading off a bubble */
-      if(b.ch){ b.shown = b.ch; b.ink = 1; }
+      if(b.ch){ b.shown = b.ch; b.ink = dt ? Math.min(1, (b.ink ?? 1) + dt * 3.4) : 1; }      /* and one coming up on an empty one */
       else b.ink = dt ? Math.max(0, (b.ink || 0) - dt * 3.4) : 0;
     }
 
