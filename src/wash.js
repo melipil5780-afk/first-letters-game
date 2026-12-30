@@ -22,14 +22,14 @@ import * as F from "./foam.js";
 import { friend, jiggle, picture, wordFor, HUES, GLYPH, lineOf, suitFor } from "./art.js";
 import { tell, sayIt } from "./tell.js";
 import { real } from "./stage.js";
-import { bathroom, inRow } from "./bath.js";
+import { bathroom, inRow, TINT } from "./bath.js";
 import { funny, play } from "./silly.js";
 
 const SOME = .20;                         /* something of it shows */
 const ENOUGH = { fresh: .50, known: .70 };      /* and now he can see who it is: the shower does the rest. One he knows he gets longer to guess */
 const GUESS = 900;                        /* it stands there, and she says nothing yet */
 const DUCK = .34;                         /* the duck was in there as well */
-const SIDE = 20;                          /* the foam is wider than the letter, on both sides */
+const SIDE = 45, HEM = 12;                /* the foam goes further than the letter: on both sides, and into the water */
 const FOOT = 118 / 130;                   /* this far down a letter the water begins */
 
 /* where a letter is: a grid over it, painted with the same numbers as friend() */
@@ -49,7 +49,7 @@ export function makeWash(app){
   let life = 0, ch = null, called = [], last = null, clean = false, box = null;
   let foam = null, eyes = [], cv = null, g = null, k = 1, raf = 0;
   let voice = null, idle = 0, sudsAt = 0, hue = 0, turns = 0, shows = 0, seen = "";
-  let fresh = false, met = false, nth = 0, duckIn = -1, poked = false, letGo = null, still = false;
+  let fresh = false, met = false, his = false, nth = 0, duckIn = -1, poked = false, letGo = null, still = false, dabAt = 0;
   const fingers = new Map();          /* he uses both hands; each rubs its own path */
   let dried = [];                     /* on the line, and still there if he comes back */
 
@@ -85,7 +85,7 @@ export function makeWash(app){
   /* ---------- somebody new in the foam ---------- */
   function next(){
     const me = life, here = () => me === life && !clean;
-    clean = met = poked = false; letGo = null; fingers.clear(); shows = 0; nth++;
+    clean = met = his = poked = false; letGo = null; fingers.clear(); shows = 0; nth++;
     /* There is always a peg free for this one: turned upright, the line has room for fewer.
        And it is one that isn't up there yet, if he has enough letters for that. */
     const room = pegs().length - 1; if(dried.length > room) dried = dried.slice(-room);
@@ -97,6 +97,7 @@ export function makeWash(app){
     seen = W + "x" + H;
     const w = Math.min(W * .84, H * .7 / 1.3, 460), h = w * 1.3;
     box = { x: (W - w) / 2, y: H * .9 - h, w, h };
+    sponge.style.width = Math.max(64, w * .27) + "px";                  /* as big as what it wipes: it was wider, and left foam where it had been */
     spot.className = "spot";
     spot.style.cssText = `left:${box.x}px;top:${box.y}px;width:${w}px;height:${h}px`;
     spot.innerHTML = friend(ch, hue, suitFor(ch)) + "<canvas></canvas>";
@@ -119,7 +120,7 @@ export function makeWash(app){
   function lather(){
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cv = spot.querySelector("canvas"); g = cv.getContext("2d");
-    cv.width = Math.round(box.w * dpr * (1 + SIDE / 50)); cv.height = Math.round(box.h * dpr); k = box.w * dpr / GLYPH.w;
+    cv.width = Math.round(box.w * dpr * (1 + SIDE / 50)); cv.height = Math.round(box.h * dpr * (1 + HEM / GLYPH.h)); k = box.w * dpr / GLYPH.w;
 
     eyes = [...spot.querySelectorAll(".eyes circle")].filter(c => +c.getAttribute("r") > 11).map(c => [+c.getAttribute("cx"), +c.getAttribute("cy")]);
     foam = F.heap(spread(ch), eyes, performance.now()); stir();
@@ -129,15 +130,22 @@ export function makeWash(app){
   const stir = () => { if(!raf) raf = requestAnimationFrame(paint); };
   function paint(){
     raf = 0; if(!foam || !g || world.classList.contains("real")) return;
-    const now = performance.now();
+    const now = performance.now(), order = b => b.off !== null ? 2 : +b.top; drip(now);
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, SIDE * k, 0);
-    for(const top of [false, true]) for(const b of foam.balls) if(b.top === top){
-      const p = F.at(b, now, app.reduced); if(!p) continue; const [x, y, r] = p;
-      g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = top ? "#fff" : "#f1f9fc"; g.fill(); g.strokeStyle = "rgba(122,178,200,.42)"; g.lineWidth = .8; g.stroke();
+    for(const turn of [0, 1, 2]) for(const b of foam.balls) if(order(b) === turn){
+      const p = F.at(b, now, app.reduced); if(!p || p[2] < .2) continue; const [x, y, r] = p, red = turn ? 0 : F.blush(b, now);
+      g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = turn ? "#fff" : "#f1f9fc"; g.fill(); if(red){ g.fillStyle = `hsla(${hue},85%,55%,${red * TINT * .8})`; g.fill(); } g.strokeStyle = "rgba(122,178,200,.42)"; g.lineWidth = .8; g.stroke();
       g.beginPath(); g.arc(x, y, r * .74, .1, 1.7); g.strokeStyle = "rgba(160,206,224,.55)"; g.lineWidth = r * .15; g.lineCap = "round"; g.stroke();
     }
     if(!app.reduced && F.busy(foam, now)) stir();
   }
+
+  /* what falls into the water, and what comes down by itself: that may be the bit he was waiting for */
+  function drip(now){
+    const me = life; if(F.move(foam, now) && now - dabAt > 120){ dabAt = now; S.dab(); }
+    if(his && !clean && F.shows(foam) >= enough()) setTimeout(() => { if(me === life && !clean) out(); });
+  }
+  const enough = () => fresh ? ENOUGH.fresh : ENOUGH.known;
 
   /* ---------- his finger ---------- */
   function scrub(cx, cy, tap, f){
@@ -145,22 +153,25 @@ export function makeWash(app){
     sponge.classList.remove("demo");
     sponge.style.transform = `translate(${X}px,${Y}px) translate(-50%,-50%) rotate(${(X + Y) % 30 - 15}deg)`;
     look(X, Y);
-    if(tap || now - sudsAt > 70){ sudsAt = now; suds(X, Y); S.scrub(); }
-    if(!clean) wipe(X, Y, tap, f, cx, cy);
+    if(!clean) f.got = (f.got | 0) + wipe(X, Y, tap, f, cx, cy);
+    if(tap || now - sudsAt > 70){ sudsAt = now; suds(X, Y, clean || f.got ? 2 : 1); S.scrub(f.got); f.got = 0; }
   }
   function wipe(X, Y, tap, f, cx, cy){
     const x = (X - box.x) / box.w * GLYPH.w, y = (Y - box.y) / box.h * GLYPH.h, now = performance.now();
-    if(tap){ F.rub(foam, x, y, now, { tap, vy: -22 }); if(eyes.some(e => Math.hypot(e[0] - x, e[1] - y) < 15)) boo(); }
+    let got = 0;
+    if(tap){ got = F.rub(foam, x, y, now, { tap }); if(eyes.some(e => Math.hypot(e[0] - x, e[1] - y) < 15)) boo(); }
     else {
-      const far = Math.hypot(x - f.x, y - f.y), n = Math.max(1, Math.ceil(far / 5)), on = far ? 40 / far : 0;
-      for(let i = 1; i <= n; i++) F.rub(foam, f.x + (x - f.x) * i / n, f.y + (y - f.y) * i / n, now, { far: far / n, vx: (x - f.x) * on, vy: (y - f.y) * on - 8 });
+      const dx = x - f.x, dy = y - f.y, far = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(far / 5)), turn = Math.min(1, far / 9);
+      if(far){ f.sx = (f.sx || 0) * (1 - turn) + dx / far * turn; f.sy = (f.sy || 0) * (1 - turn) + dy / far * turn; }          /* which way he is going: the foam piles up on that side */
+      for(let i = 1; i <= n; i++) got += F.rub(foam, f.x + dx * i / n, f.y + dy * i / n, now, { far: far / n, hand: f });
     }
     f.x = x; f.y = y; stir();
 
     const part = F.shows(foam);
     if(part > SOME && !met){ met = true; if(fresh && cx != null) voice.start(cx, cy); else if(!fresh) V.reactIfQuiet("foam"); }
     if(duckIn >= 0 && nth >= duckIn && part > DUCK) duckOut();
-    if(cx != null && part >= (fresh ? ENOUGH.fresh : ENOUGH.known)) out();
+    if(cx != null){ his = true; if(part >= enough()) out(); }
+    return got;
   }
 
   function look(X, Y){
@@ -183,9 +194,9 @@ export function makeWash(app){
     world.appendChild(b);
     setTimeout(() => b.remove(), ms);
   }
-  function suds(X, Y){
+  function suds(X, Y, n){
     if(app.reduced) return;
-    for(let i = 0; i < 2; i++){
+    for(let i = 0; i < n; i++){
       const s = 14 + Math.random() * 26;
       bit("suds", `width:${s}px;height:${s}px;left:${X + (Math.random() - .5) * 70 - s / 2}px;top:${Y + (Math.random() - .5) * 60 - s / 2}px`, 1000);
     }
@@ -252,7 +263,7 @@ export function makeWash(app){
       return true;
     };
     S.sparkle(); all.forEach((b, i) => setTimeout(() => { if(here() && left.includes(b)) jiggle(b.firstChild, app.reduced); }, i * 90));
-    V.next(here, V.has("react-lookatthat"));
+    V.next(() => here() && left.length === all.length, V.has("react-lookatthat"));       /* he has sent some in already: then their names matter more */
     while(here() && (left.length || tells.busy())){
       await V.wait(80);
       if(still || document.hidden || V.talking() || tells.busy()) since = performance.now();
@@ -262,7 +273,7 @@ export function makeWash(app){
     letGo = null; dried = [];
     all.forEach(b => { jiggle(b.firstChild, app.reduced); setTimeout(() => { if(here()) spray(b); }, 400); }); S.sparkle();
     V.next(here, V.has("react-splash"));
-    await V.wait(1500);
+    await V.wait(1300); await V.done();                  /* whoever he touches now gets the whole of its name: the way home used to cut it off */
   }
   /* from the line into the water, where they stand in a row */
   async function jump(b, i, n){
@@ -311,13 +322,13 @@ export function makeWash(app){
       sponge.style.setProperty("--d", box.w * .28 + "px");
       sponge.classList.add("demo");
       const go = setInterval(() => {
-        if(me !== life || clean || !sponge.classList.contains("demo")) return clearInterval(go);
+        if(me !== life || clean || !sponge.classList.contains("demo")){ f.up = true; return clearInterval(go); }
         const r = sponge.getBoundingClientRect(), o = world.getBoundingClientRect(), X = r.x - o.x + r.width / 2, Y = r.y - o.y + r.height / 2;
-        if(!tease() || Math.abs(X - box.x - box.w / 2) > box.w * .32) return;       /* on its way there it takes nothing */
+        if(!tease() || Math.abs(X - box.x - box.w / 2) > box.w * .32){ f.up = true; return; } f.up = false;       /* on its way there it takes nothing */
         if(f.x == null){ f.x = (X - box.x) / box.w * GLYPH.w; f.y = (Y - box.y) / box.h * GLYPH.h; }
         wipe(X, Y, false, f);
       }, 40);
-      setTimeout(() => { clearInterval(go); if(me === life && !clean) sponge.classList.remove("demo"); }, 2400);
+      setTimeout(() => { clearInterval(go); f.up = true; if(me === life && !clean) sponge.classList.remove("demo"); }, 2400);
     }
     waitForHim(9000);
   }
@@ -346,7 +357,7 @@ export function makeWash(app){
     scrub(e.clientX, e.clientY, false, f);
   });
   const up = e => {
-    if(!fingers.delete(e.pointerId) || fingers.size) return;
+    const f = fingers.get(e.pointerId); if(!f) return; f.up = true; fingers.delete(e.pointerId); if(fingers.size) return;
     if(voice) voice.stop();
     if(clean) rest(); else waitForHim(5000);
   };
@@ -374,7 +385,7 @@ export function makeWash(app){
   });
 
   /* the same bath, solid: see bath.js */
-  const solid = bathroom(world, { foam: () => foam && box && { heap: foam, box } });
+  const solid = bathroom(world, { foam: () => { if(!foam || !box) return null; drip(performance.now()); return { heap: foam, box, hue }; } });
   let down = () => {};
 
   return {
@@ -384,7 +395,7 @@ export function makeWash(app){
       hideDuck(false); if(!app.reduced && times % 2 === 1){ duckIn = 2 + (times >> 1) % 2; hideDuck(true); }
       next(); down(); down = real(app, "wash", world, solid);
     },
-    freeze(){ still = true; V.hush(); fingers.clear(); clearTimeout(idle); },
+    freeze(){ still = true; V.hush(); for(const f of fingers.values()) f.up = true; fingers.clear(); clearTimeout(idle); },
     thaw(){ still = false; if(!clean) waitForHim(2600); },
     leave(){ down(); life++; keep(); letGo = null; still = false; fingers.clear(); clearTimeout(idle); voice && voice.stop(); spot.innerHTML = ""; box = foam = null; clean = false;
              world.querySelectorAll(".suds,.rain,.spray").forEach(e => e.remove()); }

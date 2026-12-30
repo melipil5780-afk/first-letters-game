@@ -4,12 +4,12 @@
  * The heap is the very same one wash.js wipes away, bit by bit (foam.js). Here every bit of it
  * is a ball. Everything stands exactly where the page has it: see stage.js.
  */
-import { M, chain, shape, rgb, mix, dice, clamp } from "./stage.js";
-import { at } from "./foam.js";
+import { M, chain, shape, rgb, hsl, mix, dice, clamp } from "./stage.js";
+import { at, blush } from "./foam.js";
 
 /* one for each look (change.js): the tiles, and the two halves of the sponge */
 const TILES = ["#a9e0dc", "#f7c6cf", "#c9d3f6", "#cfe8b4"], SPONGE = [["#ffd34f", "#52b981"], ["#ff9fbd", "#7a68c9"], ["#7cc4f2", "#ff9d3c"]];
-const H2 = Math.PI / 2, WHITE = [.97, .98, .98], STEEL = rgb("#b9c9d2"), WATER = rgb("#58b4dc"), YELLOW = rgb("#ffd030");
+const H2 = Math.PI / 2, WHITE = [.97, .98, .98], FOAM = [.90, .95, .98], STEEL = rgb("#b9c9d2"), WATER = rgb("#58b4dc"), YELLOW = rgb("#ffd030");
 const bulb = (k, a, b) => p => p.map((v, i) => v * [1, a, b][i] * (1 + k * p[0]));
 
 const MAKE = {
@@ -27,6 +27,7 @@ const MAKE = {
   shelf: () => shape.box(1, 1, 1, .1), bottle: () => shape.spin([[0, 0], [.34, 0], [.38, -.05], [.38, -.72], [.30, -.84], [.14, -.90], [.14, -1], [0, -1]], 22, .5), cap: () => shape.spin([[0, 0], [.17, 0], [.17, -.18], [0, -.18]], 16, .5)
 };
 
+export const TINT = .42;                                                              /* how much of a letter's colour the foam on it takes on */
 const EYES = .36, TUB = .55, WALL = 1.5, ROW = .66;                                   /* his eyes are this far down the page; and how far back the letter is, the tiles, and those that have jumped back in, in eye-lengths */
 /* How far down the page the water is where those stand, if it is at `rise` where the big one stands */
 export const inRow = (H, rise) => H * EYES + (rise - H * EYES) * (1 + TUB) / (1 + ROW);
@@ -75,16 +76,16 @@ export function bathroom(world, bath){
       st.put(m("sheet"), M.at(st.cx, top, -F * .30, W * 3, 1, far + F * .28), WATER, { kind: 4, gloss: .9, cast: false });
 
       const bob = i => st.calm ? 0 : Math.sin(st.t * 1.3 + i) * S * .004;
-      for(const f of foam){ const z = F * f.z, k = st.k(z), R = S * f.r * k * 1.25; st.put(m("foam"), M.at(st.wx(f.x * W, z), top - R * .3 - f.lift * S * k + bob(f.n) * k, z, R), [.90, .95, .98], { gloss: .30, glow: .20 }); }
+      for(const f of foam){ const z = F * f.z, k = st.k(z), R = S * f.r * k * 1.25; st.put(m("foam"), M.at(st.wx(f.x * W, z), top - R * .3 - f.lift * S * k + bob(f.n) * k, z, R), FOAM, { gloss: .30, glow: .20 }); }
 
-      const collar = (r, z) => { const k = st.k(z), low = st.wy(r.y + r.h * 113 / 130, z); for(let i = 0; i < 34; i++){ const q = dice(i + 140), a = (i + q() * .8) / 34 * .92 - .46, R = r.w * (.017 + q() * .017) * k; st.put(m("foam"), M.at(st.wx(r.cx + a * r.w, z), Math.max(low + R, top - R * .55) + (1 - (a / .46) ** 2) * r.w * .010 * k + bob(i) * k * .5, z - F * (.004 + q() * .018), R), [.90, .95, .98], { gloss: .30, glow: .20 }); } };
+      const collar = (r, z) => { const k = st.k(z), low = st.wy(r.y + r.h * 113 / 130, z); for(let i = 0; i < 34; i++){ const q = dice(i + 140), a = (i + q() * .8) / 34 * .92 - .46, R = r.w * (.017 + q() * .017) * k; st.put(m("foam"), M.at(st.wx(r.cx + a * r.w, z), Math.max(low + R, top - R * .55) + (1 - (a / .46) ** 2) * r.w * .010 * k + bob(i) * k * .5, z - F * (.004 + q() * .018), R), FOAM, { gloss: .30, glow: .20 }); } };
 
       /* whoever is in the bath */
       const spot = world.querySelector(".spot"), svg = spot && spot.querySelector(".friend");
       if(svg){
         st.friend(svg, zt);
         /* a little foam round where it stands, all of it below the letter itself */
-        { const r = st.rect(spot); for(let i = 0; i < 26; i++){ const q = dice(i + 40), e = i % 2 ? 1 : -1, a = e * (.34 + q() * .34), R = r.w * (.018 + q() * .026) * kt; st.put(m("foam"), M.at(st.wx(r.cx + a * r.w, zt), top - R * .3 + bob(i) * kt, zt - F * (.01 + q() * .07), R), [.90, .95, .98], { gloss: .30, glow: .20 }); } }
+        { const r = st.rect(spot); for(let i = 0; i < 26; i++){ const q = dice(i + 40), e = i % 2 ? 1 : -1, a = e * (.34 + q() * .34), R = r.w * (.018 + q() * .026) * kt; st.put(m("foam"), M.at(st.wx(r.cx + a * r.w, zt), top - R * .3 + bob(i) * kt, zt - F * (.01 + q() * .07), R), FOAM, { gloss: .30, glow: .20 }); } }
         /* and a collar of it in front, just where the water meets them: they were cut off by a straight line */
         collar(st.rect(spot), zt);
         const pic = spot.querySelector(".pic");
@@ -94,11 +95,14 @@ export function bathroom(world, bath){
       /* The heap over it. What lies on top is a little nearer to him, so the light and the dark make it round */
       const lies = bath.foam();
       if(lies){
-        const { heap, box } = lies, now = performance.now(), u = box.w / 100;
+        const { heap, box, hue } = lies, now = performance.now(), u = box.w / 100, its = hsl(hue, .95, .60), push = F * .30;
+        const afloat = y => Math.min(zt, (rise - st.cy) / (box.y + y * u - st.cy) * (zt + F) - F);          /* how near the water is that he sees at y */
         for(const b of heap.balls){
-          const p = at(b, now, st.calm); if(!p) continue;
-          const z = zt - (b.top ? 19 + b.froth * 8 : 8) * u * kt, k = st.k(z), sway = st.calm ? 0 : Math.sin(st.t * 1.2 + b.n) * .55;
-          st.put(m(b.top && !b.froth ? "suds" : "foam"), M.at(st.wx(box.x + p[0] * u, z), st.wy(box.y + (p[1] + sway) * u, z), z, p[2] * u * k), [.90, .95, .98], { gloss: .30, glow: .20 });
+          const p = at(b, now, st.calm); if(!p || p[2] < .2) continue; const off = b.off !== null, lay = zt - (b.top ? 19 + b.froth * 8 : 8 + b.froth * 4) * u * kt;
+          /* on the letter; in front of the sponge; on its way down; and in the water */
+          let z = lay; if(off && b.held) z = push + (lay - push) * Math.max(0, 1 - (now - b.off) / 160); else if(off && !b.of) z = afloat(b.land) + ((b.carried ? push : lay) - afloat(b.land)) * clamp(1 - (p[1] - b.from) / Math.max(1, b.land - b.from), 0, 1);
+          const k = st.k(z), sway = st.calm || off ? 0 : Math.sin(st.t * 1.2 + b.n) * .55, R = p[2] * u * k, red = off ? 0 : blush(b, now) * TINT;
+          st.put(m(b.top && !b.froth || off && !b.of ? "suds" : "foam"), M.at(st.wx(box.x + p[0] * u, z), b.wet ? top - R * .25 + bob(b.n) * k : st.wy(box.y + (p[1] + sway) * u, z), z, R), red ? mix(FOAM, its, red) : FOAM, { gloss: .30, glow: .20 });
         }
       }
       /* and the one that is on its way up to the line */
@@ -135,7 +139,7 @@ export function bathroom(world, bath){
       /* the sponge, which follows his finger and leans the way it is going */
       const sp = world.querySelector(".sponge");
       if(sp){
-        const r = st.rect(sp), w = sp.offsetWidth, z = F * .30, k = st.k(z), dx = r.cx - last.x; last.vx += ((dt ? clamp(dx / dt / 900, -1, 1) : 0) - last.vx) * Math.min(1, dt * 8); last.x = r.cx;
+        const r = st.rect(sp), w = sp.offsetWidth, z = F * .24, k = st.k(z), dx = r.cx - last.x; last.vx += ((dt ? clamp(dx / dt / 900, -1, 1) : 0) - last.vx) * Math.min(1, dt * 8); last.x = r.cx;
         const s = w * .86 * k, t = chain(M.at(st.wx(r.cx, z), st.wy(r.cy, z), z), M.rz(-.10 + last.vx * .32), M.ry(-.35 - last.vx * .25), M.rx(.34), M.at(0, 0, 0, s));
         st.put(m("sponge"), chain(t, M.at(0, -.06, 0)), rgb(SPONGE[world.dataset.sponge | 0][0]), { kind: 6, gloss: .04 }); st.put(m("scour"), chain(t, M.at(0, .24, 0)), rgb(SPONGE[world.dataset.sponge | 0][1]), { kind: 6, gloss: .04 });
       }

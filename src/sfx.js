@@ -121,9 +121,16 @@ export function chug(){
   const c = ctx(); if(!c) return;
   hiss(c, c.currentTime, 0.11, 0.11, "lowpass", 900);
 }
-export function scrub(){
+/* The sponge: thick and wet while foam is coming off, and thin where there is none left. */
+export function scrub(foam = 1){
   const c = ctx(); if(!c) return;
-  hiss(c, c.currentTime, 0.08, 0.06, "bandpass", 1700 + Math.random() * 900, 1.4);
+  if(foam) hiss(c, c.currentTime, 0.10, 0.08, "bandpass", 1000 + Math.random() * 500, .9);
+  else hiss(c, c.currentTime, 0.07, 0.04, "bandpass", 2000 + Math.random() * 900, 1.4);
+}
+/* a dollop of foam drops into the water */
+export function dab(){
+  const c = ctx(); if(!c) return; const t = c.currentTime, f = 280 + Math.random() * 120;
+  tone(c, t, f, f * .5, 0.09, 0.07); hiss(c, t, 0.06, 0.05, "lowpass", 700);
 }
 export function splash(){
   const c = ctx(); if(!c) return;
