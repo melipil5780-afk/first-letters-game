@@ -171,13 +171,16 @@ export function friend(ch, hue = anyHue(), suit = null){
 /* ---------- small motions shared by the games ---------- */
 export function jiggle(el, reduced){
   if(reduced || !el || !el.animate) return;
-  el.animate([
+  const jump = up => [
     { transform: "translateY(0) scale(1,1)" },
     { transform: "translateY(0) scale(1.14,.84)", offset: .2 },
-    { transform: "translateY(-24%) scale(.93,1.1)", offset: .5 },
+    { transform: `translateY(${up}%) scale(.93,1.1)`, offset: .5 },
     { transform: "translateY(0) scale(1.1,.88)", offset: .78 },
     { transform: "translateY(0) scale(1,1)" }
-  ], { duration: 520, easing: "ease-out" });
+  ], time = { duration: 520, easing: "ease-out" };
+  el.animate(jump(-24), time);
+  /* and its hat, which in the plain drawings is not part of the letter: it stayed where it was, across the eyes. (27: how tall it is, in hundredths of the letter) */
+  if(el.parentNode?.classList?.contains("guest")) el.parentNode.animate(jump(-24 / .27), { ...time, pseudoElement: "::before" });
 }
 
 /* What she is asking for, at the top of the screen. The letter itself while he is

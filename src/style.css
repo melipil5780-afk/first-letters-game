@@ -391,7 +391,7 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 .world button{border:0;background:none;padding:0;cursor:pointer}
 /* the games that are played in the garden (choose.js): a thing is as wide as it was told, --w */
 .cand>.pic,.host>.pic{font-size:var(--w)}
-.host,.basket{position:absolute;z-index:3}.host.away,.cand.away{pointer-events:none;opacity:0;transform:scale(.4);transition:opacity .36s,transform .36s}.real :is(.host,.cand).away{transform:scale(0)}
+.host,.basket{position:absolute;z-index:3}.host.away,.cand.away{pointer-events:none;opacity:0;transform:scale(.4);transition:opacity .36s,transform .36s}.real :is(.host,.cand).away{transform:scale(0);transform-origin:50% 94%}
 .host{animation:hopin .5s cubic-bezier(.3,1.5,.5,1)}.world>.packed{position:absolute;pointer-events:none;z-index:2}.packed>.pic{font-size:var(--w)}.basket svg{width:100%;height:100%}
 :is(#picnic,#robot,#slide,#mail,#wagons,#book):not(.real){background:linear-gradient(#8fd0ee,#d9f1fb 20%,#8fcb74 20.3%,#5fae4e)}
 #picnic:not(.real)::before{content:"";position:absolute;left:3%;right:3%;top:30%;bottom:3%;border-radius:14px;background:repeating-linear-gradient(0deg,rgba(226,87,76,.55) 0 34px,transparent 34px 68px),repeating-linear-gradient(90deg,rgba(226,87,76,.55) 0 34px,transparent 34px 68px),#fff}
@@ -520,7 +520,7 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 .waiting.called::before{content:"";position:absolute;inset:-16% -22%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,240,150,.95) 45%,rgba(255,232,120,0))}
 .waiting.called .friend{position:relative;animation:called 1.5s ease-out infinite}
 @keyframes called{0%,40%,100%{transform:none}8%{transform:scale(1.12,.86)}20%{transform:translateY(-22%) scale(.94,1.1)}32%{transform:scale(1.08,.9)}}
-@keyframes hopin{from{transform:translateY(60%) scale(.3);opacity:0}}
+@keyframes hopin{from{transform:scale(.2);opacity:0}}.host,.waiting,.bowl,.cand.pick{transform-origin:50% 95%}
 /* the street on the other side of the hill: a house for each of them, with its picture over the door */
 .street{position:absolute;inset:0;z-index:3;pointer-events:none}
 .cottage{position:absolute;pointer-events:auto;line-height:1}
@@ -583,9 +583,9 @@ body{margin:0;background:var(--sky);color:var(--ink);font-family:var(--font-ui);
 .cand.lit .flame{display:block;left:39%;width:22%;height:26%;top:-29%;border-radius:50% 50% 50% 50%/72% 72% 30% 30%;background:radial-gradient(circle at 50% 78%,#fff3bf 0 26%,#ffc83d 27% 52%,#ff9a2e 53%);transform-origin:50% 100%;animation:flicker .5s ease-in-out infinite alternate}
 @keyframes flicker{from{transform:scale(.94,1.05) rotate(-3deg)}to{transform:scale(1.05,.95) rotate(3deg)}}
 .cand.hint .friend{animation:cheer .5s ease-in-out 3}
-.cand.guest::before{content:"";position:absolute;z-index:1;left:33%;width:34%;top:-12%;height:27%;clip-path:polygon(50% 0,100% 100%,0 100%);background:repeating-linear-gradient(-30deg,#ffd23f 0 7px,#ef5d6c 7px 14px)}
+.cand.guest::before{content:"";position:absolute;z-index:1;left:33%;width:34%;top:-12%;height:27%;transform-origin:50% 385%;clip-path:polygon(50% 0,100% 100%,0 100%);background:repeating-linear-gradient(-30deg,#ffd23f 0 7px,#ef5d6c 7px 14px)}
 #party .away{pointer-events:none;opacity:0;transform:scale(.4);transition:opacity .36s,transform .36s}
-#party .slice{z-index:5;clip-path:polygon(0 12%,100% 0,100% 88%,0 100%);border-radius:8px;box-shadow:inset 0 10px 0 #fff8ea}
+#party:not(.real) .slice{z-index:5;clip-path:polygon(0 12%,100% 0,100% 88%,0 100%);border-radius:6px;background:linear-gradient(#fff8ea 24%,transparent 0),var(--cut)}
 #party .treat,#train .treat{position:absolute;pointer-events:none;z-index:6;line-height:1;display:flex;align-items:center;justify-content:center;animation:popin .45s cubic-bezier(.3,1.7,.5,1)}
 .treat svg{width:1em;height:1em;display:block}
 .float{position:absolute}

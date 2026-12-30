@@ -113,7 +113,7 @@ export function makeParty(app){
       else idle(() => { for(const x of world.querySelectorAll(".bowl")) jiggle(x, app.reduced); }, 4200);
     };
     if(app.reduced) return land();
-    const g = geo, s = g.w * .30, blob = make("i", "blob"), y1 = g.base - g.lh * n - s * .4, x0 = b.at.x, y0 = b.at.y - b.at.w * .3; blob.dataset.f = f;
+    const g = geo, s = g.w * .30, blob = make("i", "blob"), y1 = g.base - g.lh * n - s * .4, x0 = b.at.x, y0 = b.at.y - b.at.w * .3; blob.dataset.f = f; blob.dataset.n = n; blob.born = performance.now(); blob.ms = 520;
     blob.style.cssText = `width:${s}px;height:${s}px;left:${-s / 2}px;top:${-s / 2}px`;
     const lift = Math.max(70, (y0 - g.top) * .9);
     blob.animate([0, .15, .3, .45, .6, .75, .9, 1].map(t => ({ transform: `translate(${x0 + (g.x - x0) * t}px,${y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * lift}px) scale(${.45 + .55 * t})` })), { duration: 520, easing: "linear" })
@@ -306,13 +306,18 @@ export function makeParty(app){
   function slice(b){
     cake.dataset.eaten = fed; cake.style.setProperty("--eaten", fed);
     if(app.reduced){ S.munch(); return; }
-    const g = geo, w = g.w * .26, s = make("i", "slice"), x1 = b.at.x, y1 = b.at.y + b.at.w * .65 + w * .30, x0 = g.x, y0 = g.base - g.lh * 1.4, up = g.w * .30;
-    s.dataset.f = cake.querySelector(".layer")?.dataset.f || "lemon"; s.style.cssText = `width:${w}px;height:${w * .8}px;left:${-w / 2}px;top:${-w * .4}px`;
-    const at = (t, k) => ({ transform: `translate(${x0 + (x1 - x0) * t}px,${y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * up}px) scale(${k})` });
-    s.animate([0, .2, .4, .6, .8, 1].map(t => at(t, 1 - .12 * t)), { duration: 520, easing: "linear", fill: "forwards" });
-    [.62, .34, 0].forEach((k, i) => later(() => {
+    /* It stands beside its letter, on the same bit of table: in front of its feet there is no room for it on a phone.
+       On the side where there is room, and where nobody else's is */
+    const g = geo, w = Math.min(g.w * .22, b.at.w * .52), s = make("i", "slice"), feet = b.at.y + b.at.w * .60, side = b.at.w * .33 + w * .55, busy = [...world.querySelectorAll(".slice")].filter(e => e !== s && e.at);
+    const x1 = [1, -1].map(e => b.at.x + e * side).filter(x => x > w * .5 && x < g.W - w * .5).sort((p, q) => busy.some(e => Math.abs(e.at.x - p) < w && Math.abs(e.at.y - feet) < w) - busy.some(e => Math.abs(e.at.x - q) < w && Math.abs(e.at.y - feet) < w))[0] ?? b.at.x;
+    const x0 = g.x, y0 = g.base - g.lh * 1.4, up = g.w * .30; s.at = { x: x1, y: feet }; s.born = performance.now(); s.ms = 560; s.dataset.i = fed - 1;
+    s.dataset.f = cake.querySelector(".layer")?.dataset.f || "lemon"; s.style.cssText = `width:${w}px;height:${w * .8}px;left:${-w / 2}px;top:${-w * .8}px;transform-origin:50% 100%`;
+    { const l = [...cake.querySelectorAll(".layer")].map(e => getComputedStyle(e).backgroundColor); s.style.setProperty("--cut", `linear-gradient(to top,${l.map((c, i) => `${c} ${i * 26}% ${i * 26 + 26}%`)})`); }      /* the cake he made, and not a plain brown one */
+    const at = (t, k) => ({ transform: `translate(${x0 + (x1 - x0) * t}px,${y0 + (feet - y0) * t - Math.sin(t * Math.PI) * up}px) scale(${k})` });
+    s.animate([0, .2, .4, .6, .8, 1].map(t => at(t, 1)), { duration: 560, easing: "linear", fill: "forwards" });
+    [.70, .42, 0].forEach((k, i) => later(() => {
       if(!s.isConnected) return; S.munch(); jiggle(b.querySelector(".friend"), app.reduced);
-      s.animate([at(1, [.88, .62, .34][i]), at(1, k)], { duration: 130, fill: "forwards" });
+      s.animate([at(1, [1, .70, .42][i]), at(1, k)], { duration: 130, fill: "forwards" });
       if(!k) setTimeout(() => s.remove(), 140);
     }, 640 + i * 330));
   }

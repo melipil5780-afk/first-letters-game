@@ -527,6 +527,14 @@ export function people(gl, program){
     }
     return glyphs.get(ch);
   }
+  /* A picture and its outline, both off the same sheet. They used to be drawn one after the other, at two sizes, and
+     an emoji is not put in quite the same place at every size: the outline stuck out on one side as a grey ghost.
+     low is how far down it goes, so that it can stand on that and not on the empty paper under it */
+  function sheet(d, c){
+    const [e, h] = paper(DOTS); h.setTransform(1, 0, 0, 1, 0, 0); h.imageSmoothingQuality = "high"; h.drawImage(c, 0, 0, e.width, e.height);
+    const a = h.getImageData(0, 0, e.width, e.height).data; let y = e.height; look: while(--y > 0) for(let x = 0; x < e.width; x++) if(a[(y * e.width + x) * 4 + 3] > 128) break look;
+    d.low = y > 0 ? ALL[1] + (y + 1) / DOTS : 124; d.pic = colour(c); d.dist = field(e);
+  }
   /* a drawing, once the browser has read it. Until then there is nothing to show */
   const drawings = new Map();
   function drawing(id, svg, box = "-30 0 160 140"){
@@ -536,8 +544,7 @@ export function people(gl, program){
       const im = new Image();
       im.onload = () => {
         if(gl.isContextLost()) return;
-        const [c, g] = paper(3); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(im, 0, 0, c.width, c.height); d.pic = colour(c);
-        const [e, h] = paper(DOTS); h.setTransform(1, 0, 0, 1, 0, 0); h.drawImage(im, 0, 0, e.width, e.height); d.dist = field(e);
+        const [c, g] = paper(3); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(im, 0, 0, c.width, c.height); sheet(d, c);
       };
       im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="${box}">${svg}</svg>`);
     }
@@ -547,9 +554,7 @@ export function people(gl, program){
     let d = drawings.get(ch);
     if(!d){
       drawings.set(ch, d = {});
-      for(const [k, name, make] of [[3, "pic", colour], [DOTS, "dist", field]]){
-        const [c, g] = paper(k); g.font = '86px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ch, 50, 74); d[name] = make(c);
-      }
+      const [c, g] = paper(3); g.font = '86px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ch, 50, 74); sheet(d, c);
     }
     return d;
   }
@@ -609,6 +614,7 @@ export function people(gl, program){
 
 /* ---------- the stage ---------- */
 
+const TAIL = 11;      /* how much higher than feet a tail ends, in the letter's own numbers */
 let only = null, built = null;
 export function makeStage(){
   if(!only) only = begin().then(s => built = s).catch(e => { console.warn("3D is off:", e && e.message || e); return null; });
@@ -697,10 +703,12 @@ async function begin(){
     wx: (x, z) => st.cx + (x - st.cx) * st.k(z), wy: (y, z) => st.cy + (y - st.cy) * st.k(z),
     /* an element, in the host's own pixels */
     rect: el => { const r = el.getBoundingClientRect(); return { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height, cx: r.left - box.left + r.width / 2, cy: r.top - box.top + r.height / 2, b: r.top - box.top + r.height }; },
-    /* A letter with eyes, exactly where its picture is on the page, z behind the glass. */
+    /* A letter with eyes, exactly where its picture is on the page, z behind the glass. sit: it is on the ground, and
+       g, j, p, q and y, which have no feet, come down on to their tails */
     friend(svg, z, o = {}){
       const r = o.rect || st.rect(svg); if(r.w < 2 || r.h < 2) return;
       const f = who.pose(svg, r, st.wx(r.x, z), st.wy(r.y, z), st.k(z), z, { t, dt: st.dt, calm: st.calm, touched }, o); if(!f) return;
+      if(o.sit && f.legless) f.Y += o.sit * TAIL * f.ky;
       faces.push(f);
       if(o.on != null) st.touch(f.X + 51 * f.kx - st.dx, o.on, z + 5 * f.kx, 44 * f.kx, .50 * clamp(1 - (o.on - f.Y - 126 * f.ky) / (60 * f.ky), 0, 1));
     },

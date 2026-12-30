@@ -308,16 +308,16 @@ export function railway(world, ride){
       for(const el of world.querySelectorAll(".waiting")){
         const y = Math.min(H * 1.02, el.offsetTop + el.offsetHeight * .97), z0 = st.F * Math.max(.02, (G - st.cy) / (y - st.cy) - 1);
         const a = el.style.zIndex && el.getAnimations ? el.getAnimations().find(a => a.effect && a.effect.getComputedTiming().duration === 720) : null, p = a ? a.effect.getComputedTiming().progress || 0 : 0;
-        const f = el.firstElementChild; if(f) st.friend(f, z0 + (seat - z0) * p, a ? {} : { on: G });
+        const f = el.firstElementChild; if(f) st.friend(f, z0 + (seat - z0) * p, a ? { sit: 1 - p } : { on: G, sit: 1 });
         if(el.classList.contains("called")){       /* this one: a light behind it */
           const w = el.offsetWidth, z = z0 + w * .32, x = st.wx(el.offsetLeft + w / 2, z), Q = w * st.k(z);
           for(const [dy, q] of [[-.98, .92], [-.80, .92]]) st.puff(x, y0(el, z) + dy * Q, z, Q * q, [1, .93, .45], .95, 3);
         }
       }
       [...world.querySelectorAll(".cottage")].forEach((el, i) => cottage(el, P, i));
-      for(const el of world.querySelectorAll(".landed")){       /* off the train and over to its own door */
-        const a = el.getAnimations ? el.getAnimations()[0] : null, p = a ? 1 - (a.effect.getComputedTiming().progress ?? 1) : 0, z0 = back(Math.min(H * 1.02, el.offsetTop + el.offsetHeight * .97)), f = el.firstElementChild;
-        if(f) st.friend(f, z0 + (seat - z0) * p, p > 0 ? {} : { on: G });
+      for(const el of world.querySelectorAll(".landed")){       /* off the train and over to its own door: up over the roof first, and then nearer. Going there straight took it through its own house */
+        const a = el.getAnimations ? el.getAnimations()[0] : null, t = a ? clamp(((a.effect.getComputedTiming().progress ?? 1) - .22) / .16, 0, 1) : 1, p = 1 - t * t * (3 - 2 * t), z0 = back(Math.min(H * 1.02, el.offsetTop + el.offsetHeight * .97)), f = el.firstElementChild;
+        if(f) st.friend(f, z0 + (seat - z0) * p, a ? { sit: 1 - p } : { on: G, sit: 1 });
       }
       for(const el of world.querySelectorAll(".flower")){
         const w = age(el); if(!w.z){ const x = parseFloat(el.style.left), y = parseFloat(el.style.top); w.z = st.F * Math.max(.02, (G - st.cy) / (Math.min(H * .985, y + 14) - st.cy) - 1); w.x = st.wx(x, w.z); w.c = tint(el); }

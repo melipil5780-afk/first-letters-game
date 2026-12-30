@@ -30,18 +30,20 @@ export function makeRobot(app){
   const world = () => app.$("#robot"), clear = (x, y) => y > .50 && x > .05 && x < .95;
   const light = (i, on) => { pose.on[i] = on ? 1 : 0; halves[i] && halves[i].classList.toggle("lit", on); };
   let beats = [];
+  /* it jumps, and what it has on its head goes with it */
+  const HEAD = .85, jump = () => { g.bounce(bot); full.forEach(e => e.held === 1 && !(e.fly > performance.now()) && g.along(e, bot, HEAD)); };
   const quiet = () => { beats.forEach(clearTimeout); beats = []; light(0, false); light(1, false); };
   /* its front, in time with her: the first piece, and then the second */
   function speak(word){
     quiet(); const [end, begin] = V.twoParts("robot-" + word), me = g.alive(), at = (ms, f) => beats.push(setTimeout(() => me() && f(), ms));
-    light(0, true); g.bounce(bot); at(end + 60, () => light(0, false)); at(begin, () => light(1, true)); at(begin + 900, () => light(1, false));
+    light(0, true); jump(); at(end + 60, () => light(0, false)); at(begin, () => light(1, true)); at(begin + 900, () => light(1, false));
   }
   const spec = {
     lay({ W, H, wide }){ geo = wide ? { x: W * .19, y: H * .95, h: H * .70 } : { x: W * .5, y: H * .585, h: Math.min(H * .425, W * 1.0) }; geo.w = geo.h * .83; },
     seat(i, n, { W, H, wide }){ const x0 = wide ? W * .40 : W * .02, wd = wide ? W * .58 : W * .96, w = Math.min(wd / n * .82, wide ? H * .50 : H * .23, 210); return { x: x0 + wd * (i + .5) / n, y: H * (wide ? .84 : n > 2 && i === 1 ? .945 : .885), w }; },
     start(){
       full = []; told = 0; Object.assign(pose, { lit: [0, 0], on: [0, 0], join: 0, joined: 0, arm: 0, arms: 0, talk: 0, letters: null });
-      bot = g.put(g.make("button", "bot", BOT, "The robot"), geo); halves = [...bot.querySelectorAll(".half")]; g.touch(bot, () => { g.bounce(bot); S.beep(); V.reactIfQuiet("tickle"); });
+      bot = g.put(g.make("button", "bot", BOT, "The robot"), geo); halves = [...bot.querySelectorAll(".half")]; g.touch(bot, () => { jump(); S.beep(); V.reactIfQuiet("tickle"); });
     },
     next(used){
       const rec = w => V.has("robot-" + w) && V.wordClip(w), { w, group } = W.robotSays(app.mine, used, rec);
@@ -52,14 +54,15 @@ export function makeRobot(app){
     answer: (job, ok, n) => W.heard(app.mine, ok, n),
     again: job => [V.wordClip(job.w)],
     async found(b, job, how){
-      const here = g.alive(), i = full.push(b) - 1; quiet(); b.classList.add("packed"); pose.arm = 1; S.hop();
-      const { W: w, H, wide } = g.w; await g.hop(b, wide ? { x: geo.x, y: geo.y - geo.h * .97, w: geo.h * .30 } : { x: geo.x, y: geo.y - geo.h * .985, w: geo.h * .34 }, 700, .2); if(!here()) return;
+      /* up it goes, past its face, and lands on its head. It went through the robot, and then hung in the air over it */
+      const here = g.alive(), i = full.push(b) - 1; quiet(); b.classList.add("packed"); b.held = 1; b.style.zIndex = 5; pose.arm = 1; S.hop();
+      const { W: w, H, wide } = g.w; await g.hop(b, { x: geo.x, y: geo.y - geo.h * HEAD, w: geo.h * (wide ? .30 : .34) }, 700, .35); if(!here()) return; S.drop();
       /* the pieces once more, and then together. He may say it before she does */
       if(told++ === 0 || i === 2){ await V.say(() => speak(job.w), "robot-" + job.w); if(!here()) return; quiet(); }
       if(i === 0) await yourTurn(bot, here); if(!here()) return;
       pose.join = 1; bot.classList.add("whole"); S.clunk(); light(0, true); light(1, true); await V.wait(app.reduced ? 60 : 260); if(!here()) return;
       await V.say(() => g.bounce(b), V.wordClip(job.w), V.cheer(app.state.praise, how, 1)); if(!here()) return;
-      quiet(); pose.arm = 0; S.hop(); await g.hop(b, slot(i, w, H, wide), 620, .3); if(!here()) return; S.drop(); await V.wait(app.reduced ? 80 : 260);
+      quiet(); pose.arm = 0; b.held = .001; S.hop(); await g.hop(b, slot(i, w, H, wide), 620, .3); if(!here()) return; b.held = 0; b.style.zIndex = ""; S.drop(); await V.wait(app.reduced ? 80 : 260);
     },
     async finale(){
       const here = g.alive(), s = app.mine; s.two.robots++; app.save(); pose.arm = 1; S.sparkle();
@@ -78,7 +81,7 @@ export function makeRobot(app){
         const at = G.things.robot(on, { lit: pose.lit, join: pose.joined, arm: pose.arms, look, wink, coat: world().dataset.coat | 0, talk: pose.talk, walk: pose.walk }); st.touch(x, G.y - 3, z, h * .34, .42, .8);
         /* the letters on its front, painted on */
         if(pose.letters) pose.letters.forEach((l, i) => { const u = Math.min(h * .0020, h * .180 / spell(l).w); print(st, l, x + (i ? 1 : -1) * at * h * wide, G.y - 4 - up - h * .372 + 27 * u, z - h * .250, u * wide, i ? rgb("#2f6fae") : rgb("#d8344a")); });
-        full.forEach((e, i) => { const mine = e === full[full.length - 1] && pose.arms > .3; G.pic(e, mine ? { z: z - h * .02, air: "sign" } : {}); });
+        const now = performance.now(); for(const e of full) G.pic(e, e.held ? { z: z - h * (e.fly > now ? .38 : .07), held: e.held } : {});
         for(const p of api.world.querySelectorAll(".cand")) if(!full.includes(p)) G.pic(p);
       } };
     }

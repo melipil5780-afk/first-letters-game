@@ -34,6 +34,14 @@ export function makePicnic(app){
   let g = null, host = null, basket = null, full = [], named = new Set(), hue = 0, last = "", geo = null;
   const clear = (x, y) => y > .50 && y < .99 && x > .02 && x < .98;
 
+  /* Up over the edge of the basket and down into it. It used to go in through the side. out: it isn't in there yet */
+  const into = async (e, to) => {
+    const dy = Math.abs(e.at.y - to.y); if(!app.reduced){ e.out = true; e.style.zIndex = 5; setTimeout(() => { e.out = false; e.style.zIndex = ""; }, 700 * .64); }
+    e.classList.add("packed"); S.hop(); await g.hop(e, to, 700, Math.max(.9, geo.basket.w * .62 / Math.max(1, dy)));
+  };
+  /* and when the basket jumps, what is in it goes with it */
+  const jump = () => { g.bounce(basket); full.forEach(e => !e.out && g.along(e, basket, .4)); };
+
   const spec = {
     lay({ W, H, wide }){
       const S = wide ? Math.min(W * .19, H * .50) : Math.min(W * .34, H * .25);
@@ -45,7 +53,7 @@ export function makePicnic(app){
       return { x: x0 + wd * (i + .5) / n, y: H * (wide ? .84 + (i % 2) * .05 : .80 + (n > 2 && i === 1 ? .07 : 0)), w: letters ? Math.min(w * 1.22, wd / n) : w, h: (letters ? Math.min(w * 1.22, wd / n) * 1.3 : w) };
     },
     start(){
-      full = []; named = new Set(); last = ""; basket = g.put(g.make("button", "basket", BASKET, "The basket"), geo.basket); g.touch(basket, () => { g.bounce(basket); S.boing && S.boing(); V.reactIfQuiet("tickle"); });
+      full = []; named = new Set(); last = ""; basket = g.put(g.make("button", "basket", BASKET, "The basket"), geo.basket); g.touch(basket, () => { jump(); S.boing && S.boing(); V.reactIfQuiet("tickle"); });
     },
     next(used){
       const { c, back, group } = W.packing(app.mine, used), word = L.shuffle(things(c))[0], hues = L.shuffle([4, 28, 145, 205, 268, 328]);
@@ -69,18 +77,17 @@ export function makePicnic(app){
     async found(b, job, how){
       const here = g.alive(), i = full.length, slot = { x: geo.basket.x + (i - 1) * geo.basket.w * .25, y: geo.basket.y - geo.basket.w * (.30 + (i === 1 ? .05 : 0)), w: geo.basket.w * .40, h: geo.basket.w * .40 };
       const tell = () => V.say(() => g.bounce(host), ...(job.word === wordFor(job.c) ? V.teach(job.c, job.word) : [...V.called(job.c, true), V.wordClip(job.word)]), V.cheer(app.state.praise, how, 1));
-      S.hop();
-      if(job.back){      /* the letter comes and stands by its thing, and then it is packed */
+      if(job.back){ S.hop();      /* the letter comes and stands by its thing, and then it is packed */
         await g.hop(b, geo.by); if(!here()) return; S.drop();
-        await tell(); if(!here()) return; const thing = host; host = b; full.push(thing); thing.classList.remove("host"); thing.classList.add("packed"); S.hop(); await g.hop(thing, slot, 620, .5);
-      } else { full.push(b); b.classList.add("packed"); await g.hop(b, slot, 700, .5); if(!here()) return; }
-      S.flump(); g.bounce(basket); if(!job.back) await tell(); if(!here()) return;
+        await tell(); if(!here()) return; const thing = host; host = b; full.push(thing); thing.classList.remove("host"); await into(thing, slot);
+      } else { full.push(b); await into(b, slot); } if(!here()) return;
+      S.flump(); jump(); if(!job.back) await tell(); if(!here()) return;
       if(i === 1 || job.back && i === 0) await yourTurn(host, here); if(!here()) return;
       await V.wait(app.reduced ? 100 : 350);
     },
     /* the basket is full, and they have their picnic */
     async finale(){
-      const here = g.alive(); S.sparkle(); for(let i = 0; i < 3 && here(); i++){ for(const e of [host, basket, ...full]) setTimeout(() => here() && g.bounce(e), Math.random() * 160); S.hop(); await V.wait(560); } await V.wait(420);
+      const here = g.alive(); S.sparkle(); for(let i = 0; i < 3 && here(); i++){ jump(); setTimeout(() => here() && g.bounce(host), 90); S.hop(); await V.wait(560); } await V.wait(420);
     },
     move(){ g.put(basket, geo.basket); if(host && g.job) g.put(host, g.job.back ? { ...geo.host, h: geo.host.w } : geo.host); full.forEach((e, i) => g.put(e, { x: geo.basket.x + (i - 1) * geo.basket.w * .25, y: geo.basket.y - geo.basket.w * .30, w: geo.basket.w * .40, h: geo.basket.w * .40 })); },
     clear(){ host = basket = null; full = []; },
@@ -93,7 +100,7 @@ export function makePicnic(app){
         /* the basket, and what is in it */
         const [bx, bz] = G.foot(basket), r = st.rect(basket), w = r.w * G.k(bz), Y = G.y - 4 - Math.max(0, basket.offsetTop + basket.offsetHeight - r.b) * G.k(bz), B = chain(M.at(bx, Y, bz), M.ry(.12), M.at(0, 0, 0, w, r.h / basket.offsetHeight * w, w)), put = (mesh, t, c, o) => on(mesh, chain(B, t), c, o), look = world().dataset.basket | 0;
         T.basket(put, look); T.grip(put, look); st.touch(bx, G.y - 3, bz, w * .52, .42, .8);
-        full.forEach((e, i) => G.pic(e, { z: bz + (i === 1 ? .10 : .02) * w }));
+        full.forEach((e, i) => G.pic(e, { z: bz + (e.out ? -.55 : i === 1 ? .10 : .02) * w }));
         if(host) host.classList.contains("a-thing") || host.word ? G.pic(host) : G.who(host);
         for(const p of api.world.querySelectorAll(".cand")){ if(full.includes(p) || p === host) continue; p.classList.contains("a-letter") ? G.who(p) : G.pic(p); }
         /* the sheep has smelled it, and has a look now and then */

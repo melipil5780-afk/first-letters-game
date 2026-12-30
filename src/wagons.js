@@ -111,9 +111,9 @@ export function makeWagons(app){
           st.put(T.m("round"), M.at(x, top + h * .20, mid, w * .95, h * .40, D * .98), mix(B, [1, .92, .45], glow * 1.25), { gloss: .5, glow: glow * .55 }); st.put(T.m("box"), M.at(x, top + h * .46, mid, w * 1.12, h * .16, D * .40), rgb("#3b352e"), O); st.put(T.m("soft"), M.at(x, top + h * .20, mid - D * .48, w * .80, h * .16, D * .06), mix(B, [1, 1, 1], .45), { gloss: .3, cast: false });
           if(glow && !riding[i]) for(const [a, b] of [[-.30, .5], [0, 0], [.30, .5]]){ const y = top - w * (.16 + (st.calm ? 0 : Math.abs(Math.sin(st.t * 3 + b)) * .10)); st.put(T.m("dot"), M.at(x + a * w, y, mid - D * .2, w * .050), rgb("#ffd44d"), { gloss: .5, glow: .8, cast: false }); }
           for(const e of [-1, 1]) for(const a of [-.27, .27]) K.wheel(on, t, a * w, h * .36, e * D * .42, r.cx / (h * .36 / q)); st.touch(x, G.y - 3, mid, w * .5, .32, .4); });
-        for(const e of riding) if(e) G.who(e, { z: z - 2, on: top });
-        for(const e of api.world.querySelectorAll(".cand")) if(!riding.includes(e)) G.who(e, e.classList.contains("away") && e.classList.contains("rides") ? { z: z - 4 } : {});
-        for(const e of api.world.querySelectorAll(".shown")) G.pic(e, { z: mid });
+        for(const e of riding) if(e) G.who(e, { z: z - 2, on: top, front: b => G.before(geo.sheep[1], geo.sheep[2], b, geo.sheep[2] * .9) });
+        for(const e of api.world.querySelectorAll(".cand")) if(!riding.includes(e)) G.who(e);
+        for(const e of api.world.querySelectorAll(".shown")) G.pic(e, { z: mid, air: true });
         { const [sx, sy, sw] = geo.sheep, [x, zz] = G.at(sx, sy), s1 = sw * G.k(zz); st.touch(x, G.y - 3, zz, s1 * .42, .34, .7); K.sheep(x, G.y - 4, zz, s1, 2.7, 0, 0, 0, world().classList.contains("listens") ? .3 : st.calm ? 0 : Math.max(0, Math.sin(st.t * .6)) * .3); }
       } };
     }

@@ -217,8 +217,11 @@ export function makePlow(app){
   /* ---------- 4. up it pops ---------- */
   async function up(){
     const me = life, b = job.el, ch = job.ch; phase = "up"; clearTimeout(idleT); voice && voice.stop(); voice = null;
-    job.melt = 1; trip(geo.park, 1000); S.sparkle();
-    await V.wait(app.reduced ? 50 : 420); if(!here(me)) return;
+    job.melt = 1; trip(geo.park, 820); S.sparkle();
+    await V.wait(app.reduced ? 50 : 300); if(!here(me)) return;
+    /* not under the plow: it came up with the blade across its eyes */
+    const on = () => { const x = (truck.x - geo.x) / geo.k, y = (truck.y - geo.y) / geo.k; return x > -12 && x < 112 && y > 10 && y < 146; };
+    for(let i = 0; i < 20 && truck.trip && on(); i++){ await V.wait(40); if(!here(me)) return; }
     b.classList.remove("under", "falling"); b.classList.add("free"); b.firstChild.classList.remove("asleep"); S.pop(1.4); jiggle(b.firstChild, app.reduced); job.cover = 0;
     wipe();              /* the road has become the letter. It used to stay behind, and the next three walked in on top of it */
     /* it was saying its name as he drove: it gets to the end of that first */

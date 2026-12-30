@@ -29,12 +29,17 @@ export function hands(app, world){
     make(tag, cls, html = "", label = ""){ const e = document.createElement(tag); if(tag === "button") e.type = "button"; e.className = cls; e.innerHTML = html; if(label) e.setAttribute("aria-label", label); world.appendChild(e); return e; },
     touch(el, f){ el.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); f(e); }); return el; },
     hop(el, to, ms = HOP, high = .3){
-      const from = el.at; put(el, to); if(app.reduced || !from) return V.wait(app.reduced ? 60 : 0);
+      const from = el.at; put(el, to); if(app.reduced || !from) return V.wait(app.reduced ? 60 : 0); el.fly = performance.now() + ms;      /* garden.js */
       const dx = from.x - to.x, dy = from.y - to.y, k = from.w / to.w, up = Math.max(50, Math.abs(dy) * high);
       el.style.transformOrigin = "50% 100%"; el.animate([0, .2, .4, .6, .8, 1].map(t => ({ transform: `translate(${dx * (1 - t)}px,${dy * (1 - t) - Math.sin(t * Math.PI) * up}px) scale(${k + (1 - k) * t})` })), { duration: ms, easing: "linear" });
       return V.wait(ms);
     },
     bounce: el => jiggle(el && (el.querySelector(".friend,.pic") || el), app.reduced),
+    /* it is on, or in, something that jumps, and goes up and down with it: the same jump as in art.js. high: how far up that one it is */
+    along(el, on, high){
+      if(app.reduced || !el || !el.animate) return; const h = on.offsetHeight;
+      el.animate([[0, 1, 0], [.2, .84, 0], [.5, 1.1, -.24], [.78, .88, 0], [1, 1, 0]].map(([offset, s, y]) => ({ offset, translate: `0 ${((y - (s - 1) * (high - .5)) * h).toFixed(1)}px` })), { duration: 520, easing: "ease-out" });
+    },
     put      /* it stands with its feet at x, y, and is so wide */
   };
 }

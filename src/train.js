@@ -541,7 +541,7 @@ export function makeTrain(app){
       const b = el.getBoundingClientRect(), dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2, k = a.width / b.width;
       await el.animate([
         { transform: `translate(${dx}px,${dy}px) scale(${k})`, easing: "ease-out" },
-        { transform: `translate(${dx * .6}px,${dy - a.height * .42}px) scale(${1 + (k - 1) * .6})`, offset: .38, easing: "ease-in" },
+        { transform: `translate(${dx * .6}px,${dy - a.height * .72}px) scale(${1 + (k - 1) * .6})`, offset: .38, easing: "ease-in" },
         { transform: "none" }], { duration: 720 }).finished.catch(() => {});
       if(me !== life) return;
     }

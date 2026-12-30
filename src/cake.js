@@ -150,7 +150,12 @@ export function birthday(world, place){
         put("bowl", M.at(x, T, z, q, q * 1.02, q), mix(c, [1, 1, 1], .74), { gloss: .8, glow: .13 }); put("lip", M.at(x, T, z, q, q * 1.02, q), mix(c, [1, 1, 1], .12), { gloss: .8, glow: .06 }); st.touch(x, T, z, q * .95, .55, .8); put("batter", M.at(x, T - q * .55, z, q), c, { gloss: .65 });
         put("spoon", chain(M.at(x + q * .20, T - q * .52, z), M.rz(.55), M.rx(.25), M.at(0, 0, 0, q * 1.02)), rgb("#d6a063"), { gloss: .25 });
       });
-      for(const b of world.querySelectorAll(".blob")){ const r = st.rect(b), z = zc - R * .3, q = r.w * .5 * st.k(z); if(q > 1) put("ball", M.at(st.wx(r.cx, z), st.wy(r.cy, z), z, q, q * .86, q), rgb(ICING[b.dataset.f]), { gloss: .7 }); }
+      /* the mix, out of its bowl, over the edge of the plate and down on top of the cake. It used to come up through the plate */
+      for(const b of world.querySelectorAll(".blob")){
+        const from = world.querySelector(`.bowl[data-f="${b.dataset.f}"]`), t = clamp((performance.now() - b.born) / b.ms, 0, 1), q = R * (.14 + .17 * t); if(!from) continue;
+        const r = st.rect(from), zb0 = onTable(r.b - r.h * .12), kb = st.k(zb0), x0 = st.wx(r.cx, zb0), y0 = T - r.w * .30 * kb, y1 = Yb - b.dataset.n * LH - q * .5;
+        put("ball", M.at(x0 + (X - x0) * t, y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * (LH * 3 + R * .35), zb0 + (zc - zb0) * t, q, q * (.86 + .22 * Math.sin(t * Math.PI)), q), rgb(ICING[b.dataset.f]), { gloss: .7 });
+      }
 
       /* ---- his letters: waiting on the table, candles on the cake, or guests in hats ---- */
       [...world.querySelectorAll(".cand")].forEach((b, i) => {
@@ -159,7 +164,7 @@ export function birthday(world, place){
            through the cloth and behind the icing, just as he had found it */
         const goal = flying ? Math.min(onTable(r.b), zc - R * 1.2) : up ? zc : onTable(b.offsetTop + b.offsetHeight * .965);
         let z = near.get(b); z = z == null || st.calm || !dt ? goal : flying ? Math.min(z, goal) : z + (goal - z) * Math.min(1, dt * 7); near.set(b, z);
-        if(r.w < 3) return; st.friend(f, z, { free: .55 + .25 * dusk, ...(up ? {} : { on: T }) });
+        if(r.w < 3) return; st.friend(f, z, { free: .55 + .25 * dusk, ...(up ? {} : { on: T, sit: 1 }) });
         const kz = st.k(z), u = r.w / 100 * kz, eye = f._3d ? f._3d.eye : 50, x0 = st.wx(r.x, z), y0 = st.wy(r.y, z), hue = b.place == null ? i % 5 : b.place, back = z + 9 * u;
         if(up){
           put("stick", M.at(x0 + eye * u, y0 + 118 * u, back, 7.6 * u, 112 * u, 7.6 * u), [1, .98, .95], { gloss: .5, glow: .14 * dusk });
@@ -174,9 +179,10 @@ export function birthday(world, place){
           if(b.classList.contains("out") && !st.calm){ const a = age(b, "out"); for(let j = 0; j < 6; j++){ const t = a * .9 - j * .10; if(t > 0 && t < 1) st.puff(x0 + eye * u + Math.sin(t * 6 + j) * 6 * u, y0 - (4 + t * 74) * u, back, (4 + t * 13) * u, [.93, .93, .97], .75 * (1 - t), 0); } }
         }
         if(b.classList.contains("guest") && !(f._3d && f._3d.dress > .25)){
-          const hy = y0 + 31 * u, kind = world.dataset.hats | 0;
+          /* on top of its eyes and not down over them: with half of each one gone it looked cross */
+          const hy = y0 + ((f._3d ? f._3d.eyeY : 40) - 19) * u, kind = world.dataset.hats | 0;
           if(kind === 1){ const at = chain(M.at(x0 + eye * u, hy, z + 5 * u), M.rz(i % 2 ? .08 : -.08), M.at(0, 0, 0, 21 * u, 24 * u, 17 * u)); put("crown", at, rgb("#ffc93a"), { gloss: .9, glow: .06 }); for(const a of [-.9, 0, .9]) put("ball", chain(at, M.at(Math.sin(a) * .98, -.22, -Math.cos(a) * .98, .13)), GAY[(hue + (a ? 1 : 3)) % 5], { gloss: .9 }); }
-          else if(kind === 2){ const at = M.at(x0 + eye * u, hy + 2 * u, z + 5 * u), c = GAY[(hue + 2) % 5]; put("dome", chain(at, M.at(0, 0, 0, 19 * u, 19 * u, 16 * u)), c, { gloss: .5 }); put("ball", chain(at, M.at(0, 0, -2 * u, 21 * u, 2.6 * u, 18 * u)), mix(c, [1, 1, 1], .45), { gloss: .4 });      /* a cap with a propeller */
+          else if(kind === 2){ const at = M.at(x0 + eye * u, hy, z + 5 * u), c = GAY[(hue + 2) % 5]; put("dome", chain(at, M.at(0, 0, 0, 19 * u, 19 * u, 16 * u)), c, { gloss: .5 }); put("ball", chain(at, M.at(0, 0, -2 * u, 21 * u, 2.6 * u, 18 * u)), mix(c, [1, 1, 1], .45), { gloss: .4 });      /* a cap with a propeller */
             put("ball", chain(at, M.at(0, -21 * u, 0, 2 * u, 5 * u, 2 * u)), [1, 1, 1], { gloss: .4 }); const a = st.calm ? .5 : st.t * 5 + i; for(const q of [-1, 1]) put("ball", chain(at, M.at(0, -26 * u, 0), M.ry(a), M.at(q * 10 * u, 0, 0, 10 * u, 2.2 * u, 4.4 * u)), GAY[(hue + (q > 0 ? 4 : 1)) % 5], { gloss: .5 }); put("ball", chain(at, M.at(0, -26 * u, 0, 3 * u)), [1, 1, 1], { gloss: .6 }); }
           else { put("hat", chain(M.at(x0 + eye * u, hy, z + 5 * u), M.rz(i % 2 ? .10 : -.10), M.at(0, 0, 0, 34 * u, 40 * u, 34 * u)), GAY[(hue + 2) % 5], { gloss: .35 });
           put("ball", chain(M.at(x0 + eye * u, hy, z + 5 * u), M.rz(i % 2 ? .10 : -.10), M.at(0, -41 * u, 0, 5.4 * u)), [1, 1, 1], { gloss: .1 }); }
@@ -185,8 +191,12 @@ export function birthday(world, place){
 
       /* a slice, on its way to someone */
       for(const e of world.querySelectorAll(".slice")){
-        const r = st.rect(e), z = onTable(Math.max(r.b, g.base + g.stand * .6)) * .9, q = r.w * 1.02 * st.k(z), h = r.h * .27 * st.k(z); if(r.w < 3) continue;
-        [...world.querySelectorAll(".layer")].forEach((l, n) => { const at = chain(M.at(st.wx(r.cx, z), st.wy(r.b, z) - n * h, z), M.ry(.95), M.at(0, 0, q * .5), M.at(0, 0, 0, q, h, q)); put("coat", at, rgb(ICING[l.dataset.f]), { gloss: .3 }); put("crumb", at, rgb(CRUMB[l.dataset.f]), { kind: 8, gloss: .03 }); put("filling", at, CREAM, { gloss: .2 });
+        /* out of the cake where it was, up over the edge of the plate, and down on the table beside whoever it is for.
+           It went through the plate, and then stood half in the table */
+        const r = st.rect(e), t = clamp((performance.now() - e.born) / e.ms, 0, 1), s = t * t * (3 - 2 * t), z1 = onTable(e.at.y), k1 = st.k(z1), q1 = r.w * 1.02 * k1, h1 = r.h * .27 * k1, x1 = st.wx(e.at.x, z1); if(r.w < 3) continue;
+        const q = R + (q1 - R) * s, h = LH + (h1 - LH) * s, x = X + (x1 - X) * s, y = Yb + (T - 1 - Yb) * s - Math.sin(t * Math.PI) * (LH * 2.2 + R * .25), z = zc + (z1 - zc) * s, turn = M.ry(-TURN[e.dataset.i] * ARC * (1 - s) + .95 * s);
+        if(t > .7) st.touch(x, T, z, q * .62, .40 * (t - .7) / .3, .7);
+        [...world.querySelectorAll(".layer")].forEach((l, n) => { const at = chain(M.at(x, y - n * h, z), turn, M.at(0, 0, q * .5 * s), M.at(0, 0, 0, q, h, q)); put("coat", at, rgb(ICING[l.dataset.f]), { gloss: .3 }); put("crumb", at, rgb(CRUMB[l.dataset.f]), { kind: 8, gloss: .03 }); put("filling", at, CREAM, { gloss: .2 });
           if(n === 2) put("glaze", at, CREAM, { gloss: .5 }); });
       }
       for(const p of world.querySelectorAll(".treat .pic")){ const r = st.rect(p), im = p.querySelector("svg"), z = 0, d = im ? st.drawing("w" + p.innerHTML.length + p.textContent, im.innerHTML, "-30 -24 160 140") : st.emoji(p.textContent); if(r.w > 2) st.picture(d, st.wx(r.cx, z), st.wy(r.cy, z), z, r.w / 100, true, 1, true); }

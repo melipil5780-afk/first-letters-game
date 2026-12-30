@@ -97,6 +97,12 @@ export function garden(seed = 1, { edge = .165, trees = [], blooms = 26, tufts =
     at(sx, sy){ const z = st.F * ((G.y - st.cy) / (sy - st.cy) - 1); return [st.wx(sx, z), z]; },
     /* an element, by where it has been put and not by how it is hopping */
     foot: el => G.at(el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight),
+    /* How far back a thing on its way somewhere is: never further than the grass under it. It is put where it is going
+       as soon as it goes, and used to be as far away as that at once, so it went into the ground and came up out of it again */
+    air: (el, z, b, front = 1e9) => el.fly > performance.now() && b > st.cy + 9 ? Math.min(z, front, G.at(0, b)[1]) : z,
+    /* just in front of something that stands with its feet at y on the screen and is w wide: so that a thing in the air goes past it on his side.
+       With b (the bottom of what flies) and the thing's height h: only until it is over the top of it, and from there on back to its own place, shadow and all */
+    before: (y, w, b = 1e9, h = 0) => { const z = G.at(0, y)[1]; return z - w * G.k(z) * .5 + G.far * clamp((y - h - b) / (w * .5), 0, 1); },
     begin(s, clear = () => false){
       st = s; const { W, H } = st, L = LIKE[G.tint % 3]; st.F = Math.hypot(W, H) * 1.5; G.y = H * 1.05; st.cy = G.y - st.F * .80; st.cx = W * .5 + (st.calm ? 0 : Math.sin(st.t * .21) * W * .022);
       const e = H * edge, far = G.far = st.F * ((G.y - st.cy) / (e - st.cy) - 1), key = [W, H].join(); if(made !== key){ const c = st.cx; st.cx = W * .5; plant(W, H, clear); st.cx = c; made = key; }
@@ -111,13 +117,19 @@ export function garden(seed = 1, { edge = .165, trees = [], blooms = 26, tufts =
       for(const o of stuff) K.GROW[o.what](o, G.y, far);
       return G;
     },
-    /* a picture on the page (art.js), standing where it is. on: the ground under it. z: how far back it is, if it isn't on the ground */
-    pic(el, { z = null, air = false, sign = false, a = 1 } = {}){
-      const p = el.querySelector(".pic") || el, q = st.rect(p); if(q.w < 3) return; const at = z == null ? G.foot(el)[1] : z, im = p.querySelector("svg"), d = im ? st.drawing("w-" + (el.word || im.innerHTML), im.innerHTML, "-30 -24 160 140") : st.emoji(p.textContent), w = parseFloat(getComputedStyle(p).fontSize) * (q.w / (p.offsetWidth || q.w));
-      st.picture(d, st.wx(q.cx, at), st.wy(q.cy, at), at, w / 100 * st.k(at), true, a, sign ? "sign" : air); if(z == null && !air) st.touch(st.wx(q.cx, at), G.y - 2, at, w * .40 * st.k(at), .34 * clamp(1 - (el.offsetTop + el.offsetHeight - q.b) / (w * .8), 0, 1), .5);
+    /* A picture on the page (art.js), standing where it is, on its own lowest point: most of them have empty paper under
+       them, and hung over the grass by that much. z: how far back it is, if it isn't on the ground. held: something has
+       hold of it (1), or has just let go (less), and it stands on that */
+    pic(el, { z = null, air = false, held = false, a = 1 } = {}){
+      const p = el.querySelector(".pic") || el, q = st.rect(p); if(q.w < 3) return; const im = p.querySelector("svg"), d = im ? st.drawing("w-" + (el.word || im.innerHTML), im.innerHTML, "-30 -24 160 140") : st.emoji(p.textContent), size = parseFloat(getComputedStyle(p).fontSize), big = q.w / (p.offsetWidth || q.w), w = size * big;
+      const foot = el.offsetTop + el.offsetHeight, low = el.offsetTop + (p === el ? 0 : p.offsetTop) + p.offsetHeight / 2 + ((d.low || 124) - 74) / 100 * size, at = G.air(el, z == null ? G.at(0, Math.min(foot, low))[1] : z, q.b);
+      st.picture(d, st.wx(q.cx, at), st.wy(q.cy + (held * Math.max(0, foot - low) * big), at), at, w / 100 * st.k(at), true, a, held ? "sign" : air); if(z == null && !air) st.touch(st.wx(q.cx, at), G.y - 2, at, w * .40 * st.k(at), .42 * clamp(1 - (foot - q.b) / (w * .8), 0, 1), .5);
     },
     /* one with eyes */
-    who(el, o = {}){ const f = el.querySelector(".friend"); if(f){ const z = o.z == null ? G.foot(el)[1] : o.z; st.friend(f, z, { on: G.y - 3, ...o }); } }
+    who(el, { on = G.y - 3, front, ...o } = {}){
+      const f = el.querySelector(".friend"); if(!f) return; const down = o.z == null, z = down ? G.foot(el)[1] : o.z, b = st.rect(f).b, at = G.air(el, z, b, front && front(b));
+      st.friend(f, at, { sit: +down, ...o, on: at < z - 1 ? G.y - 3 : on });
+    }
   });
 }
 

@@ -134,7 +134,7 @@ export function makeSlide(app){
       for(let i = 0; i < 3; i++) st.put(T.m("soft"), M.at(cx, top + hb * .16, zb + deep * (.24 + i * .34), wb, hb * .30, deep * .31), mix(W1, [1, .9, .7], i * .12), { gloss: .15 }); for(const e of [-.40, .40]) st.put(T.m("soft"), M.at(cx + e * wb, G.y - hb * .36, zb + deep * .6, hb * .5, hb * .72, deep * .8), mix(W1, [0, 0, 0], .22), { gloss: .1 }); st.touch(cx, G.y - 3, zb + deep * .5, wb * .5, .30, .22);
       for(const e of letters) G.who(e, { z: zb, on: top });
       for(const e of world.querySelectorAll(".cand.away")) if(!letters.includes(e)) G.who(e, { z: zb, on: top });
-      for(const e of world.querySelectorAll(".shown")) G.pic(e, { z: G.at(geo.W / 2, geo.pic.y)[1] });
+      for(const e of world.querySelectorAll(".shown")) G.pic(e);
     } };
   }
 

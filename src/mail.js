@@ -82,8 +82,9 @@ export function makeMail(app){
         for(const p of api.world.querySelectorAll(".cand")) G.pic(p);
         up += (flag - up) * e; { const [x, z] = G.foot(box), r = st.rect(box), w = r.w * G.k(z); T.mailbox((m, t, c, o) => st.put(m, chain(M.at(x, G.y - 2, z), M.ry(.35), M.at(0, 0, 0, w * 1.1), t), c, o), up); st.touch(x, G.y - 3, z, w * .28, .4, .8); }
         { const [sx, sy, sw] = geo.sheep, [x, z] = G.at(sx, sy), s = sw * G.k(z); st.touch(x, G.y - 3, z, s * .42, .34, .7); G.K.sheep(x, G.y - 4, z, s, 2.4, 0, 0, 0, st.calm ? 0 : Math.max(0, Math.sin(st.t * .7)) * .4); }
-        if(env){ const r = st.rect(env), z = G.foot(env)[1] - (g.phase === "yes" ? geo.hw * .2 : 0), k = G.k(z), w = r.w * k, h = r.h * k, thick = w * .045, X = st.wx(r.cx, z), Y = st.wy(r.cy, z), word = g.job ? g.job.w : "", u = Math.min(w * .66 / Math.max(120, spell(word).w + 20), h * .0062);
-          T.envelope((m, t, c, o) => st.put(m, t, c, o), M.at(X, Y, z + thick), w, h, thick); print(st, word, X - w * .035, Y + h * .15, z + thick * .3, u, i => i === lit ? rgb("#e8482f") : rgb("#37506b"), 5, 8); st.touch(X, G.y - 3, z + thick, w * .52, .38, .22); }
+        /* on its way it goes in front of the houses, whichever door it is for: it went through the middle one */
+        if(env){ const r = st.rect(env), to = G.foot(env)[1] - (g.phase === "yes" ? geo.hw * .2 : 0), z = G.air(env, to, r.b, Math.min(G.before(geo.sheep[1], geo.sheep[2], r.b, geo.sheep[2] * .9), ...homes.map((_, i) => G.before(geo.at(i).y, geo.hw * .6)))), k = G.k(z), w = r.w * k, h = r.h * k, thick = w * .045, X = st.wx(r.cx, z), Y = st.wy(r.cy, z), word = g.job ? g.job.w : "", u = Math.min(w * .66 / Math.max(120, spell(word).w + 20), h * .0062);
+          T.envelope((m, t, c, o) => st.put(m, t, c, o), M.at(X, Y, z + thick), w, h, thick); print(st, word, X - w * .035, Y + h * .15, z + thick * .3, u, i => i === lit ? rgb("#e8482f") : rgb("#37506b"), 5, 8); st.touch(X, G.y - 3, z + thick, w * .52, .38 * Math.max(0, 1 - (G.y - Y - h / 2) / (h * 1.4)), .22); }
       } };
     }
   };
